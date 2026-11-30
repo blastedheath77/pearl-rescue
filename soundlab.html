@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#0b2545" />
+    <title>Pearl Rescue · Sound Lab</title>
+  </head>
+  <body>
+    <header class="lab-head">
+      <div class="brand">
+        <div class="logo-pearls" aria-hidden="true"><i class="p0"></i><i class="p1"></i></div>
+        <div>
+          <h1>Sound Lab</h1>
+          <span class="sub">Pearl Rescue</span>
+        </div>
+      </div>
+      <label class="project">
+        <span>Project name</span>
+        <input id="projectName" type="text" maxlength="60" placeholder="Your name (needed to export)" autocomplete="off" required />
+      </label>
+      <div class="progress" title="Core slots with your own file">
+        <div class="bar"><i id="coreBar"></i></div>
+        <span id="coreText">0 / 20 Core slots filled</span>
+      </div>
+      <div class="head-actions">
+        <button type="button" class="btn" id="importBtn" title="Load a Pearl Rescue zip (yours, or a student's to mark)">Import…</button>
+        <button type="button" class="btn" id="exportBtn" title="Save every sound and setting as one zip, for submission or backup">Export zip</button>
+        <button type="button" class="btn primary" id="openGameBtn">Open game</button>
+      </div>
+    </header>
+
+    <p class="storage-note" id="storageNote">
+      Your sounds are saved in this browser on this computer only. Export to keep a copy (and to submit). Drop a Pearl Rescue zip anywhere on this page to import it.
+      <span class="loading" id="loading">Loading sounds…</span>
+    </p>
+
+    <main class="lab">
+      <section class="slots-col" aria-label="Sound slots">
+        <div class="toolbar">
+          <div class="segmented" id="filter" role="radiogroup" aria-label="Show">
+            <button type="button" data-filter="all" class="on" role="radio" aria-checked="true">All slots</button>
+            <button type="button" data-filter="empty" role="radio">Still to fill</button>
+            <button type="button" data-filter="core" role="radio">Core only</button>
+          </div>
+          <button type="button" class="btn small ghost" id="resetAllBtn">Reset everything…</button>
+        </div>
+        <div id="groups"></div>
+      </section>
+
+      <aside class="side">
+        <section class="panel folder-panel" id="folderPanel">
+          <h2>Project folder</h2>
+          <div id="folderBody"></div>
+        </section>
+
+        <section class="panel" id="adaptivePanel">
+          <h2>Adaptive music test</h2>
+          <p class="hint">Plays both game stems together and drives the real danger logic, exactly as the game does.</p>
+          <button type="button" class="btn primary wide" id="amPlay">▶ Start both stems</button>
+
+          <div class="danger-row">
+            <label class="switch-row"><input type="checkbox" class="switch" id="amDanger" /> <span>Danger</span></label>
+            <span class="badge" id="amState">Safe</span>
+          </div>
+          <label class="field">
+            <span>Stack height <output id="amHeightOut">25%</output></span>
+            <div class="height-wrap">
+              <input type="range" id="amHeight" min="0" max="100" value="25" />
+              <i class="mark leave" style="left: 50%" title="Leaves danger at or below 50%"></i>
+              <i class="mark enter" style="left: 75%" title="Enters danger at 75% (top 5 rows)"></i>
+            </div>
+            <small>Enters danger at 75% (a piece in the top 5 rows). Leaves at 50% or less (top half clear).</small>
+          </label>
+          <div class="meter-row">
+            <span>Tension layer</span>
+            <div class="meter"><i id="amMeter"></i></div>
+            <output id="amMeterOut">0%</output>
+          </div>
+
+          <div class="grid2">
+            <label class="field"><span>BPM</span><input type="number" id="amBpm" min="40" max="240" step="1" /></label>
+            <label class="field"><span>Beats per bar</span><input type="number" id="amBeats" min="1" max="12" step="1" /></label>
+            <label class="field"><span>Fade in (s)</span><input type="number" id="amFadeIn" min="0" max="20" step="0.1" /></label>
+            <label class="field"><span>Fade out (s)</span><input type="number" id="amFadeOut" min="0" max="20" step="0.1" /></label>
+          </div>
+          <label class="switch-row"><input type="checkbox" class="switch" id="amQuantise" /> <span>Quantise fades to the next bar</span></label>
+
+          <div class="length-check" id="lengthCheck"></div>
+        </section>
+
+        <section class="panel">
+          <h2>Event tester</h2>
+          <p class="hint">Fire game moments with no gameplay, to judge stacking, phasing and balance. Start the stems above to hear them against the music.</p>
+          <div class="events" id="events"></div>
+          <div class="meter-row out">
+            <span>Output peak</span>
+            <div class="meter"><i id="outMeter"></i></div>
+            <output id="outMeterOut">–∞</output>
+          </div>
+        </section>
+
+        <details class="panel specs">
+          <summary><h2>Audio file specs</h2></summary>
+          <table>
+            <tr><th>Format</th><td>WAV 48 kHz 24-bit preferred; MP3 or OGG accepted</td></tr>
+            <tr><th>SFX length</th><td>Most under 1 s; power-ups and stings up to 5 s</td></tr>
+            <tr><th>SFX loudness</th><td>Peaks no higher than −3 dBFS; balance by ear in the game, not by meters alone</td></tr>
+            <tr><th>Music loops</th><td>Cut exactly on the bar, no silence at the start or end, 30 s to 2 min</td></tr>
+            <tr><th>Base and tension</th><td>Identical BPM, key, sample length and start point; bounced from the same DAW session</td></tr>
+            <tr><th>File size</th><td>Under 5 MB per slot</td></tr>
+          </table>
+        </details>
+      </aside>
+    </main>
+
+    <input type="file" id="filePicker" hidden />
+    <input type="file" id="zipPicker" accept=".zip,application/zip" hidden />
+
+    <dialog id="importDialog" class="dialog">
+      <form method="dialog">
+        <div id="importBody"></div>
+        <div class="dialog-actions" id="importActions"></div>
+      </form>
+    </dialog>
+    <div class="toast" id="toast" role="status"></div>
+    <script type="module" src="/src/soundlab/soundlab.js"></script>
+  </body>
+</html>

@@ -1,0 +1,524 @@
+{
+  "version": 1,
+  "adaptiveMusic": {
+    "bpm": 100,
+    "beatsPerBar": 4,
+    "fadeInSec": 2,
+    "fadeOutSec": 3,
+    "quantiseToBar": false
+  },
+  "slots": [
+    {
+      "id": "music_menu",
+      "tier": "core",
+      "bus": "music",
+      "group": "Music",
+      "playsWhen": "Main menu, level select, how to play, settings",
+      "brief": "Calm, inviting underwater theme",
+      "defaults": {
+        "volumeDb": -6,
+        "loop": true,
+        "pitchRandomCents": 0,
+        "maxVoices": 1,
+        "cooldownMs": 0,
+        "muted": false
+      }
+    },
+    {
+      "id": "music_game_base",
+      "tier": "core",
+      "bus": "music",
+      "group": "Music",
+      "playsWhen": "Gameplay, from countdown end",
+      "brief": "Steady, focused groove that does not tire over many loops",
+      "defaults": {
+        "volumeDb": -6,
+        "loop": true,
+        "pitchRandomCents": 0,
+        "maxVoices": 1,
+        "cooldownMs": 0,
+        "muted": false
+      }
+    },
+    {
+      "id": "music_game_tension",
+      "tier": "core",
+      "bus": "music",
+      "group": "Music",
+      "playsWhen": "Layered over base while in danger",
+      "brief": "Same BPM, key and length as base; adds urgency (percussion, pulses, stabs)",
+      "defaults": {
+        "volumeDb": -6,
+        "loop": true,
+        "pitchRandomCents": 0,
+        "maxVoices": 1,
+        "cooldownMs": 0,
+        "muted": false
+      }
+    },
+    {
+      "id": "sting_level_complete",
+      "tier": "core",
+      "bus": "music",
+      "group": "Stings",
+      "playsWhen": "Level cleared",
+      "brief": "2 to 5 s celebratory flourish",
+      "defaults": {
+        "volumeDb": -3,
+        "loop": false,
+        "pitchRandomCents": 0,
+        "maxVoices": 1,
+        "cooldownMs": 0,
+        "muted": false
+      }
+    },
+    {
+      "id": "sting_game_over",
+      "tier": "core",
+      "bus": "music",
+      "group": "Stings",
+      "playsWhen": "Tank overflows",
+      "brief": "2 to 5 s failure cue, disappointing but not harsh",
+      "defaults": {
+        "volumeDb": -3,
+        "loop": false,
+        "pitchRandomCents": 0,
+        "maxVoices": 1,
+        "cooldownMs": 0,
+        "muted": false
+      }
+    },
+    {
+      "id": "ui_button_click",
+      "tier": "core",
+      "bus": "sfx",
+      "group": "UI",
+      "playsWhen": "Any menu button pressed",
+      "brief": "Soft bubbly tap, very short",
+      "defaults": {
+        "volumeDb": -8,
+        "loop": false,
+        "pitchRandomCents": 50,
+        "maxVoices": 4,
+        "cooldownMs": 0,
+        "muted": false
+      }
+    },
+    {
+      "id": "ui_countdown_tick",
+      "tier": "core",
+      "bus": "sfx",
+      "group": "UI",
+      "playsWhen": "Each of 3, 2, 1",
+      "brief": "Clear, rhythmic tick",
+      "defaults": {
+        "volumeDb": -4,
+        "loop": false,
+        "pitchRandomCents": 0,
+        "maxVoices": 4,
+        "cooldownMs": 0,
+        "muted": false
+      }
+    },
+    {
+      "id": "ui_countdown_go",
+      "tier": "core",
+      "bus": "sfx",
+      "group": "UI",
+      "playsWhen": "\"Go!\" at countdown end",
+      "brief": "Brighter resolution of the tick",
+      "defaults": {
+        "volumeDb": -3,
+        "loop": false,
+        "pitchRandomCents": 0,
+        "maxVoices": 4,
+        "cooldownMs": 0,
+        "muted": false
+      }
+    },
+    {
+      "id": "ui_pause",
+      "tier": "core",
+      "bus": "sfx",
+      "group": "UI",
+      "playsWhen": "Game paused",
+      "brief": "Muffled, \"going underwater\" whoosh",
+      "defaults": {
+        "volumeDb": -6,
+        "loop": false,
+        "pitchRandomCents": 0,
+        "maxVoices": 4,
+        "cooldownMs": 0,
+        "muted": false
+      }
+    },
+    {
+      "id": "pearl_move",
+      "tier": "core",
+      "bus": "sfx",
+      "group": "Gameplay",
+      "playsWhen": "Pair moves one column",
+      "brief": "Tiny, subtle; plays very often",
+      "defaults": {
+        "volumeDb": -16,
+        "loop": false,
+        "pitchRandomCents": 30,
+        "maxVoices": 4,
+        "cooldownMs": 40,
+        "muted": false
+      }
+    },
+    {
+      "id": "pearl_rotate",
+      "tier": "core",
+      "bus": "sfx",
+      "group": "Gameplay",
+      "playsWhen": "Pair rotates",
+      "brief": "Small glassy swish or click",
+      "defaults": {
+        "volumeDb": -12,
+        "loop": false,
+        "pitchRandomCents": 50,
+        "maxVoices": 4,
+        "cooldownMs": 0,
+        "muted": false
+      }
+    },
+    {
+      "id": "pearl_hard_drop",
+      "tier": "core",
+      "bus": "sfx",
+      "group": "Gameplay",
+      "playsWhen": "Pair hard-dropped",
+      "brief": "Fast downward whoosh",
+      "defaults": {
+        "volumeDb": -6,
+        "loop": false,
+        "pitchRandomCents": 0,
+        "maxVoices": 4,
+        "cooldownMs": 0,
+        "muted": false
+      }
+    },
+    {
+      "id": "pearl_land",
+      "tier": "core",
+      "bus": "sfx",
+      "group": "Gameplay",
+      "playsWhen": "Pair locks in place",
+      "brief": "Soft glassy thud; random pitch on",
+      "defaults": {
+        "volumeDb": -6,
+        "loop": false,
+        "pitchRandomCents": 100,
+        "maxVoices": 4,
+        "cooldownMs": 0,
+        "muted": false
+      }
+    },
+    {
+      "id": "match_clear",
+      "tier": "core",
+      "bus": "sfx",
+      "group": "Gameplay",
+      "playsWhen": "Line of 4+ clears (pearls only)",
+      "brief": "Satisfying chime or pop",
+      "defaults": {
+        "volumeDb": -5,
+        "loop": false,
+        "pitchRandomCents": 0,
+        "maxVoices": 4,
+        "cooldownMs": 0,
+        "muted": false
+      }
+    },
+    {
+      "id": "blob_clear",
+      "tier": "core",
+      "bus": "sfx",
+      "group": "Gameplay",
+      "playsWhen": "A blob is destroyed",
+      "brief": "Gloopy splat plus sparkle; the key reward sound",
+      "defaults": {
+        "volumeDb": -5,
+        "loop": false,
+        "pitchRandomCents": 50,
+        "maxVoices": 4,
+        "cooldownMs": 30,
+        "muted": false
+      }
+    },
+    {
+      "id": "chain_combo",
+      "tier": "core",
+      "bus": "sfx",
+      "group": "Gameplay",
+      "playsWhen": "Chain x2 and above",
+      "brief": "Rising accent; game raises pitch 2 semitones per chain step",
+      "defaults": {
+        "volumeDb": -5,
+        "loop": false,
+        "pitchRandomCents": 0,
+        "maxVoices": 4,
+        "cooldownMs": 0,
+        "muted": false
+      }
+    },
+    {
+      "id": "danger_warning",
+      "tier": "core",
+      "bus": "sfx",
+      "group": "Gameplay",
+      "playsWhen": "Danger zone entered",
+      "brief": "Alert that cuts through the mix without being annoying",
+      "defaults": {
+        "volumeDb": -6,
+        "loop": false,
+        "pitchRandomCents": 0,
+        "maxVoices": 4,
+        "cooldownMs": 0,
+        "muted": false
+      }
+    },
+    {
+      "id": "powerup_charged",
+      "tier": "core",
+      "bus": "sfx",
+      "group": "Power-ups",
+      "playsWhen": "Power-up meter full",
+      "brief": "Bright \"ready\" shimmer",
+      "defaults": {
+        "volumeDb": -5,
+        "loop": false,
+        "pitchRandomCents": 0,
+        "maxVoices": 4,
+        "cooldownMs": 0,
+        "muted": false
+      }
+    },
+    {
+      "id": "powerup_bomb",
+      "tier": "core",
+      "bus": "sfx",
+      "group": "Power-ups",
+      "playsWhen": "Bubble Bomb lands",
+      "brief": "Big underwater bubble burst",
+      "defaults": {
+        "volumeDb": -3,
+        "loop": false,
+        "pitchRandomCents": 0,
+        "maxVoices": 4,
+        "cooldownMs": 0,
+        "muted": false
+      }
+    },
+    {
+      "id": "powerup_rainbow",
+      "tier": "core",
+      "bus": "sfx",
+      "group": "Power-ups",
+      "playsWhen": "Rainbow Pearl placed",
+      "brief": "Magical, multi-tonal sparkle",
+      "defaults": {
+        "volumeDb": -5,
+        "loop": false,
+        "pitchRandomCents": 0,
+        "maxVoices": 4,
+        "cooldownMs": 0,
+        "muted": false
+      }
+    },
+    {
+      "id": "ui_tap_start",
+      "tier": "extra",
+      "bus": "sfx",
+      "group": "Extras",
+      "playsWhen": "\"Tap to dive in\" pressed",
+      "brief": "Splash or dive-in",
+      "defaults": {
+        "volumeDb": -4,
+        "loop": false,
+        "pitchRandomCents": 0,
+        "maxVoices": 4,
+        "cooldownMs": 0,
+        "muted": false
+      }
+    },
+    {
+      "id": "ui_back",
+      "tier": "extra",
+      "bus": "sfx",
+      "group": "Extras",
+      "playsWhen": "Back or close pressed",
+      "brief": "Reverse or lower version of click",
+      "defaults": {
+        "volumeDb": -8,
+        "loop": false,
+        "pitchRandomCents": 50,
+        "maxVoices": 4,
+        "cooldownMs": 0,
+        "muted": false
+      }
+    },
+    {
+      "id": "ui_level_locked",
+      "tier": "extra",
+      "bus": "sfx",
+      "group": "Extras",
+      "playsWhen": "Locked level tapped",
+      "brief": "Gentle \"nope\"",
+      "defaults": {
+        "volumeDb": -6,
+        "loop": false,
+        "pitchRandomCents": 0,
+        "maxVoices": 4,
+        "cooldownMs": 0,
+        "muted": false
+      }
+    },
+    {
+      "id": "ui_resume",
+      "tier": "extra",
+      "bus": "sfx",
+      "group": "Extras",
+      "playsWhen": "Resume from pause",
+      "brief": "Surfacing, the opposite of pause",
+      "defaults": {
+        "volumeDb": -6,
+        "loop": false,
+        "pitchRandomCents": 0,
+        "maxVoices": 4,
+        "cooldownMs": 0,
+        "muted": false
+      }
+    },
+    {
+      "id": "pearls_fall",
+      "tier": "extra",
+      "bus": "sfx",
+      "group": "Extras",
+      "playsWhen": "Loose pearls drop after a clear",
+      "brief": "Light tumbling or trickle",
+      "defaults": {
+        "volumeDb": -10,
+        "loop": false,
+        "pitchRandomCents": 50,
+        "maxVoices": 4,
+        "cooldownMs": 0,
+        "muted": false
+      }
+    },
+    {
+      "id": "callout_great",
+      "tier": "extra",
+      "bus": "sfx",
+      "group": "Extras",
+      "playsWhen": "3+ blobs in one move",
+      "brief": "Voice or musical call-out \"Great!\"",
+      "defaults": {
+        "volumeDb": -4,
+        "loop": false,
+        "pitchRandomCents": 0,
+        "maxVoices": 4,
+        "cooldownMs": 0,
+        "muted": false
+      }
+    },
+    {
+      "id": "callout_amazing",
+      "tier": "extra",
+      "bus": "sfx",
+      "group": "Extras",
+      "playsWhen": "5+ blobs in one move",
+      "brief": "Bigger call-out \"Amazing!\"",
+      "defaults": {
+        "volumeDb": -3,
+        "loop": false,
+        "pitchRandomCents": 0,
+        "maxVoices": 4,
+        "cooldownMs": 0,
+        "muted": false
+      }
+    },
+    {
+      "id": "powerup_freeze",
+      "tier": "extra",
+      "bus": "sfx",
+      "group": "Extras",
+      "playsWhen": "Tide Freeze starts",
+      "brief": "Icy, time-stopping sweep",
+      "defaults": {
+        "volumeDb": -5,
+        "loop": false,
+        "pitchRandomCents": 0,
+        "maxVoices": 4,
+        "cooldownMs": 0,
+        "muted": false
+      }
+    },
+    {
+      "id": "powerup_sweep",
+      "tier": "extra",
+      "bus": "sfx",
+      "group": "Extras",
+      "playsWhen": "Current Sweep fires",
+      "brief": "Rushing water across the tank",
+      "defaults": {
+        "volumeDb": -5,
+        "loop": false,
+        "pitchRandomCents": 0,
+        "maxVoices": 4,
+        "cooldownMs": 0,
+        "muted": false
+      }
+    },
+    {
+      "id": "ambience_reef",
+      "tier": "extra",
+      "bus": "sfx",
+      "group": "Extras",
+      "playsWhen": "Under all screens, quiet",
+      "brief": "Bubbles, distant whale or creaks; sits low in the mix",
+      "defaults": {
+        "volumeDb": -20,
+        "loop": true,
+        "pitchRandomCents": 0,
+        "maxVoices": 1,
+        "cooldownMs": 0,
+        "muted": false
+      }
+    },
+    {
+      "id": "score_tally",
+      "tier": "extra",
+      "bus": "sfx",
+      "group": "Extras",
+      "playsWhen": "Each step of score count-up",
+      "brief": "Quick tick or coin-like blip",
+      "defaults": {
+        "volumeDb": -12,
+        "loop": false,
+        "pitchRandomCents": 0,
+        "maxVoices": 4,
+        "cooldownMs": 30,
+        "muted": false
+      }
+    },
+    {
+      "id": "star_award",
+      "tier": "extra",
+      "bus": "sfx",
+      "group": "Extras",
+      "playsWhen": "Each star awarded",
+      "brief": "Rising three-note set (game pitches it per star)",
+      "defaults": {
+        "volumeDb": -5,
+        "loop": false,
+        "pitchRandomCents": 0,
+        "maxVoices": 4,
+        "cooldownMs": 0,
+        "muted": false
+      }
+    }
+  ]
+}

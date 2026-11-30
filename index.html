@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+    <meta name="theme-color" content="#0b2545" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <title>Pearl Rescue</title>
+  </head>
+  <body>
+    <!-- Shared SVG symbols: fish, power-up icons, lock. -->
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+      <defs>
+        <linearGradient id="fishBody" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#FFD98A" />
+          <stop offset="1" stop-color="#FF8F6B" />
+        </linearGradient>
+        <symbol id="i-fish" viewBox="0 0 64 40">
+          <path d="M44 20 L62 6 Q58 20 62 34 Z" fill="#FF8F6B" />
+          <ellipse cx="26" cy="20" rx="22" ry="15" fill="url(#fishBody)" />
+          <path d="M20 6 Q28 0 34 7" fill="#FF8F6B" />
+          <path d="M18 26 Q24 32 30 27" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="2" stroke-linecap="round" />
+          <path d="M30 9 Q36 20 30 31" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="2" />
+          <circle cx="14" cy="17" r="4.5" fill="#fff" />
+          <circle cx="13" cy="17.5" r="2.4" fill="#0b2545" />
+          <path d="M6 24 Q9 26 12 24" fill="none" stroke="#0b2545" stroke-width="1.6" stroke-linecap="round" />
+        </symbol>
+        <symbol id="i-bomb" viewBox="0 0 24 24">
+          <circle cx="11" cy="14" r="7.5" fill="currentColor" />
+          <circle cx="8.5" cy="11.5" r="2" fill="#fff" fill-opacity=".6" />
+          <path d="M15 8 L18 5" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+          <path d="M19 2 v2 M21.5 4.5 h-2 M21 2.5 l-1.4 1.4" stroke="#FFC857" stroke-width="1.6" stroke-linecap="round" />
+        </symbol>
+        <symbol id="i-rainbow" viewBox="0 0 24 24">
+          <path d="M3 18 a9 9 0 0 1 18 0" fill="none" stroke="#FF6F91" stroke-width="2.6" stroke-linecap="round" />
+          <path d="M6.5 18 a5.5 5.5 0 0 1 11 0" fill="none" stroke="#FFC857" stroke-width="2.6" stroke-linecap="round" />
+          <path d="M10 18 a2 2 0 0 1 4 0" fill="none" stroke="#2EC4B6" stroke-width="2.6" stroke-linecap="round" />
+        </symbol>
+        <symbol id="i-freeze" viewBox="0 0 24 24">
+          <g stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <path d="M12 2 v20 M3.3 7 l17.4 10 M3.3 17 l17.4 -10" />
+            <path d="M9 4 l3 2 l3 -2 M9 20 l3 -2 l3 2" fill="none" />
+          </g>
+        </symbol>
+        <symbol id="i-sweep" viewBox="0 0 24 24">
+          <g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+            <path d="M2 8 q3 -3 6 0 t6 0 t6 0" />
+            <path d="M2 13 q3 -3 6 0 t6 0 t6 0" />
+            <path d="M2 18 q3 -3 6 0 t6 0 t6 0" />
+          </g>
+        </symbol>
+        <symbol id="i-lock" viewBox="0 0 24 24">
+          <rect x="5" y="10" width="14" height="10" rx="3" fill="currentColor" />
+          <path d="M8 10 V7 a4 4 0 0 1 8 0 V10" fill="none" stroke="currentColor" stroke-width="2.4" />
+        </symbol>
+        <symbol id="i-back" viewBox="0 0 24 24">
+          <path d="M15 5 L8 12 L15 19" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
+        </symbol>
+        <symbol id="i-gear" viewBox="0 0 24 24">
+          <path fill="currentColor" d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zm8.6 4.6-1.9.4a6.9 6.9 0 0 1-.7 1.7l1.1 1.6-1.6 1.6-1.6-1.1c-.5.3-1.1.6-1.7.7l-.4 1.9h-2.3l-.4-1.9a6.9 6.9 0 0 1-1.7-.7l-1.6 1.1-1.6-1.6 1.1-1.6c-.3-.5-.6-1.1-.7-1.7l-1.9-.4v-2.3l1.9-.4c.2-.6.4-1.2.7-1.7L5.7 6.3l1.6-1.6 1.6 1.1c.5-.3 1.1-.6 1.7-.7l.4-1.9h2.3l.4 1.9c.6.2 1.2.4 1.7.7l1.6-1.1 1.6 1.6-1.1 1.6c.3.5.6 1.1.7 1.7l1.9.4z" />
+        </symbol>
+        <symbol id="i-wave" viewBox="0 0 24 24">
+          <g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <path d="M3 12 h2 M7 8 v8 M11 5 v14 M15 9 v6 M19 11 v2" />
+          </g>
+        </symbol>
+      </defs>
+    </svg>
+
+    <div id="device">
+      <div class="statusbar" aria-hidden="true">
+        <span class="sb-time" id="sbTime">9:41</span>
+        <span class="notch"></span>
+        <span class="sb-icons"><i class="sig"></i><i class="wifi"></i><i class="batt"></i></span>
+      </div>
+
+      <div id="app">
+        <!-- Shared ocean backdrop -->
+        <div class="ocean" aria-hidden="true">
+          <div class="rays"></div>
+          <div class="caustics c1"></div>
+          <div class="caustics c2"></div>
+          <div class="bubbles" id="bubbles"></div>
+        </div>
+
+        <!-- Tap to start: browsers only allow audio after a user gesture. -->
+        <section id="tap" class="screen active">
+          <div class="logo-wrap">
+            <div class="logo-pearls"><i class="p0"></i><i class="p1"></i></div>
+            <h1 class="logo">Pearl<br />Rescue</h1>
+            <p class="tag">Save the reef from the oil</p>
+          </div>
+          <p class="tap-prompt" id="tapPrompt">Loading sounds…</p>
+          <p class="ios-hint" data-ios-hint hidden>No sound? Check your iPhone's silent switch is off.</p>
+        </section>
+
+        <!-- Main menu -->
+        <section id="menu" class="screen">
+          <button type="button" class="icon-btn corner" id="soundLabBtn" aria-label="Sound Lab" title="Sound Lab"><svg><use href="#i-wave" /></svg></button>
+          <div class="swimmers" id="aquarium" aria-hidden="true"></div>
+          <div class="logo-wrap">
+            <div class="logo-pearls"><i class="p0"></i><i class="p1"></i></div>
+            <h1 class="logo">Pearl<br />Rescue</h1>
+          </div>
+          <p class="set-name" id="setName" hidden>Sound set: <b></b></p>
+          <nav class="menu-buttons">
+            <button type="button" class="btn primary big" id="playBtn">Play <small id="playLevel">Level 1</small></button>
+            <button type="button" class="btn" data-go="levels">Level select</button>
+            <button type="button" class="btn" data-go="howto">How to play</button>
+            <button type="button" class="btn" data-go="settings">Settings</button>
+          </nav>
+        </section>
+
+        <!-- Level select -->
+        <section id="levels" class="screen">
+          <header class="screen-head">
+            <button type="button" class="icon-btn" data-back aria-label="Back"><svg><use href="#i-back" /></svg></button>
+            <h2>Choose a level</h2>
+            <span class="spacer"></span>
+          </header>
+          <div class="segmented" id="speedPick" role="radiogroup" aria-label="Speed">
+            <button type="button" data-speed="slow" role="radio">Slow</button>
+            <button type="button" data-speed="medium" role="radio">Medium</button>
+            <button type="button" data-speed="fast" role="radio">Fast</button>
+          </div>
+          <div class="level-grid" id="levelGrid"></div>
+        </section>
+
+        <!-- How to play -->
+        <section id="howto" class="screen">
+          <header class="screen-head">
+            <button type="button" class="icon-btn" data-back aria-label="Back"><svg><use href="#i-back" /></svg></button>
+            <h2>How to play</h2>
+            <span class="spacer"></span>
+          </header>
+          <div class="cards" id="howCards">
+            <article class="how-card">
+              <svg class="how-art" viewBox="0 0 220 120" aria-hidden="true">
+                <rect x="14" y="44" width="192" height="44" rx="22" fill="rgba(255,200,87,.15)" stroke="rgba(255,200,87,.6)" stroke-dasharray="5 5" />
+                <g class="art-pearl"><circle cx="40" cy="66" r="17" fill="#FFC857" /><circle cx="34" cy="60" r="5" fill="#fff" opacity=".6" /></g>
+                <g class="art-pearl"><circle cx="86" cy="66" r="17" fill="#FFC857" /><circle cx="80" cy="60" r="5" fill="#fff" opacity=".6" /></g>
+                <g fill="#D9A23C">
+                  <path d="M120 52 q8 -10 18 -5 q14 -5 18 8 q8 9 0 18 q-4 11 -18 8 q-12 6 -19 -4 q-11 -7 1 -25z" />
+                  <path d="M126 78 q2 12 -1 18 q-3 4 -5 0 q-1 -8 2 -18z" />
+                  <path d="M146 79 q3 9 2 13 q-2 4 -5 1 q0 -6 0 -14z" />
+                  <path d="M156 60 q8 -2 12 -6 q1 4 -10 10z" />
+                  <circle cx="122" cy="98" r="3.4" /><circle cx="147" cy="94" r="3" /><circle cx="114" cy="48" r="2.4" />
+                </g>
+                <circle cx="131" cy="63" r="4" fill="#fff" /><circle cx="146" cy="63" r="4" fill="#fff" />
+                <circle cx="132" cy="64" r="2" fill="#10142a" /><circle cx="145" cy="64" r="2" fill="#10142a" />
+                <path d="M125 55 l9 4 M152 55 l-9 4" stroke="#10142a" stroke-width="2.6" stroke-linecap="round" />
+                <path d="M132 72 q6 4 12 0 q-6 6 -12 0z" fill="#10142a" />
+                <g class="art-pearl"><circle cx="182" cy="66" r="17" fill="#FFC857" /><circle cx="176" cy="60" r="5" fill="#fff" opacity=".6" /></g>
+                <text x="110" y="112" text-anchor="middle" fill="#fff" font-size="14" font-weight="800">4 in a row = clear!</text>
+              </svg>
+              <h3>Match four</h3>
+              <p>Line up 4 or more of the same colour, in a row or a column. Pearls and oil blobs both count. Clear every blob to save the reef.</p>
+            </article>
+            <article class="how-card">
+              <svg class="how-art" viewBox="0 0 220 120" aria-hidden="true">
+                <g fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" opacity=".9">
+                  <path d="M40 60 h-22 m8 -9 l-9 9 l9 9" />
+                  <path d="M180 60 h22 m-8 -9 l9 9 l-9 9" />
+                  <path d="M110 92 v18 m-9 -8 l9 9 l9 -9" />
+                </g>
+                <circle cx="88" cy="56" r="17" fill="#FF6F91" /><circle cx="122" cy="56" r="17" fill="#2EC4B6" />
+                <rect x="88" y="50" width="34" height="12" fill="#fff" opacity=".35" />
+                <path d="M100 18 a14 14 0 1 1 -8 6" fill="none" stroke="#FFC857" stroke-width="4" stroke-linecap="round" />
+                <path d="M88 16 l4 9 l8 -5" fill="none" stroke="#FFC857" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+              <h3>Move and drop</h3>
+              <p><b>Touch:</b> drag to move, tap to rotate (two-finger tap rotates the other way), drag down to drop faster, flick down to slam.<br />
+                <b>Keys:</b> ← → move, ↑ / X rotate, Z anticlockwise, ↓ soft drop, Space slam, E power-up, Esc pause.</p>
+            </article>
+            <article class="how-card">
+              <svg class="how-art" viewBox="0 0 220 120" aria-hidden="true">
+                <rect x="20" y="10" width="180" height="40" rx="12" fill="rgba(255,70,90,.18)" stroke="rgba(255,70,90,.8)" stroke-width="2" />
+                <text x="110" y="35" text-anchor="middle" fill="#ffb3c0" font-size="13" font-weight="800">DANGER ZONE</text>
+                <rect x="30" y="72" width="110" height="14" rx="7" fill="rgba(255,255,255,.12)" />
+                <rect x="30" y="72" width="80" height="14" rx="7" fill="#FFC857" />
+                <circle cx="172" cy="79" r="22" fill="#2EC4B6" />
+                <g transform="translate(160 67)" color="#0b2545"><use href="#i-bomb" width="24" height="24" /></g>
+                <text x="85" y="108" text-anchor="middle" fill="#fff" font-size="12" font-weight="700">charge meter</text>
+              </svg>
+              <h3>Power-ups and danger</h3>
+              <p>Clearing blobs charges your power-up: Bubble Bomb, Rainbow Pearl, Tide Freeze or Current Sweep. Keep the top of the tank clear. If it glows red, you're in danger!</p>
+            </article>
+          </div>
+          <div class="dots" id="howDots"><i class="on"></i><i></i><i></i></div>
+          <button type="button" class="btn primary" id="howNext">Next</button>
+        </section>
+
+        <!-- Settings -->
+        <section id="settings" class="screen">
+          <header class="screen-head">
+            <button type="button" class="icon-btn" data-back aria-label="Back"><svg><use href="#i-back" /></svg></button>
+            <h2>Settings</h2>
+            <span class="spacer"></span>
+          </header>
+          <div class="settings-list">
+            <label class="setting"><span>Master volume</span><input type="range" min="0" max="100" data-setting="master" /></label>
+            <label class="setting"><span>Music volume</span><input type="range" min="0" max="100" data-setting="music" /></label>
+            <label class="setting"><span>Sound effects</span><input type="range" min="0" max="100" data-setting="sfx" /></label>
+            <label class="setting row"><span>Mute all sound</span><input type="checkbox" class="switch" data-setting="muted" /></label>
+            <label class="setting row"><span>Reduced motion<small>No screen shake, fewer particles</small></span><input type="checkbox" class="switch" data-setting="reducedMotion" /></label>
+            <p class="ios-hint" data-ios-hint hidden>On iPhone, the silent switch mutes the game too.</p>
+          </div>
+          <button type="button" class="btn primary" data-back>Done</button>
+        </section>
+
+        <!-- Gameplay -->
+        <section id="game" class="screen">
+          <header class="hud">
+            <button type="button" class="icon-btn" id="pauseBtn" data-sound="none" aria-label="Pause">❚❚</button>
+            <div class="hud-score">
+              <span class="label" id="levelLabel">Level 1</span>
+              <b id="score">0</b>
+            </div>
+            <div class="next-bubble" title="Next pair">
+              <span class="label">Next</span>
+              <canvas id="nextCanvas"></canvas>
+            </div>
+          </header>
+          <div class="tank-wrap" id="tankWrap">
+            <svg class="kelp left" viewBox="0 0 40 300" preserveAspectRatio="none" aria-hidden="true">
+              <path d="M20 300 C 5 240, 35 200, 18 150 S 30 60, 16 0" fill="none" stroke="#1f8a5b" stroke-width="9" stroke-linecap="round" />
+              <path d="M28 300 C 40 250, 14 210, 30 170 S 18 100, 32 50" fill="none" stroke="#2aa36d" stroke-width="6" stroke-linecap="round" />
+            </svg>
+            <svg class="kelp right" viewBox="0 0 40 300" preserveAspectRatio="none" aria-hidden="true">
+              <path d="M20 300 C 35 240, 5 200, 22 150 S 10 60, 24 0" fill="none" stroke="#1f8a5b" stroke-width="9" stroke-linecap="round" />
+              <path d="M12 300 C 0 250, 26 210, 10 170 S 22 100, 8 50" fill="none" stroke="#2aa36d" stroke-width="6" stroke-linecap="round" />
+            </svg>
+            <canvas id="tank"></canvas>
+            <svg class="coral left" viewBox="0 0 80 50" aria-hidden="true">
+              <path d="M10 50 C 8 30, 2 22, 6 12 M10 50 C 14 30, 22 26, 20 8 M20 40 C 26 32, 34 30, 36 18" fill="none" stroke="#FF6F91" stroke-width="7" stroke-linecap="round" />
+              <circle cx="52" cy="40" r="12" fill="#FF8FA8" /><circle cx="64" cy="44" r="8" fill="#FFB0C1" />
+            </svg>
+            <svg class="coral right" viewBox="0 0 80 50" aria-hidden="true">
+              <path d="M70 50 C 72 30, 78 22, 74 12 M70 50 C 66 30, 58 26, 60 8 M60 40 C 54 32, 46 30, 44 18" fill="none" stroke="#FFC857" stroke-width="7" stroke-linecap="round" />
+              <circle cx="26" cy="42" r="11" fill="#2EC4B6" /><circle cx="14" cy="45" r="7" fill="#5fe0d3" />
+            </svg>
+            <div class="countdown" id="countdown" aria-live="assertive"></div>
+            <div class="freeze-timer" id="freezeTimer" hidden></div>
+          </div>
+          <footer class="powerbar">
+            <div class="blob-pill" title="Oil blobs left"><i class="mini-blob"></i><b id="blobs">0</b></div>
+            <div class="meter" id="chargeMeter" title="Power-up charge"><span class="power-name" id="powerName"></span></div>
+            <button type="button" class="power-btn" id="powerBtn" data-sound="none" aria-label="Use power-up" disabled>
+              <svg id="powerIcon"><use href="#i-bomb" /></svg>
+            </button>
+          </footer>
+        </section>
+
+        <!-- Pause / results overlay -->
+        <div id="overlay" class="overlay" hidden>
+          <div class="card">
+            <div class="fish cheer swim" id="cheerFish" hidden aria-hidden="true"></div>
+            <h2 id="ovTitle"></h2>
+            <div class="stars" id="ovStars" hidden><span>★</span><span>★</span><span>★</span></div>
+            <p id="ovText"></p>
+            <div class="buttons" id="ovButtons"></div>
+          </div>
+        </div>
+
+        <div class="toast" id="toast" role="status"></div>
+      </div>
+    </div>
+    <!-- Shown on phones held sideways: the game is portrait only. -->
+    <div class="rotate-note" aria-live="polite">
+      <div class="rotate-phone" aria-hidden="true"><i></i></div>
+      <p>Turn your phone upright</p>
+      <small>Pearl Rescue plays in portrait</small>
+    </div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
