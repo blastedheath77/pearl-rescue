@@ -5,6 +5,9 @@ import { pairCells } from '../game/pieces.js';
 import { CLEAR_ANIM_MS } from '../game/game.js';
 import { SpriteCache, COLORS, BLOB_VARIANTS, WOBBLE_FRAMES, shade } from './sprites.js';
 import { Particles } from './particles.js';
+import { creatureImage } from './creatures.js';
+
+const FREED_MS = 1600; // a freed creature swims up and out
 
 export { COLORS };
 
@@ -19,12 +22,15 @@ export class Renderer {
     this.sprites = new SpriteCache();
     this.particles = new Particles();
     this.floats = [];
+    this.freedList = []; // creatures swimming up out of the tank
+    this.zaps = []; // power-up flashes: { kind, x, y, age }
     this.squash = new Map(); // "x,y" -> time landed
     this.cell = 0;
     this.ox = 0;
     this.oy = 0;
     this.dangerGlow = 0;
     this.shakeAmt = 0;
+    this.riseOffset = 0; // Rising Tide: locked pieces slide up from one row lower
     this.reducedMotion = false;
     this.disp = null; // smoothed on-screen positions of the falling pair
     this.w = 0;
@@ -60,6 +66,8 @@ export class Renderer {
 
   reset() {
     this.floats = [];
+    this.freedList = [];
+    this.zaps = [];
     this.particles.list = [];
     this.squash.clear();
     this.disp = null;
@@ -84,6 +92,38 @@ export class Renderer {
       const col = c.wild ? '#ffffff' : shade(COLORS[c.color] ?? '#ffffff', c.kind === 'blob' ? -0.3 : 0);
       this.particles.burst(x, y, col, this.cell, { drops: c.kind === 'blob' });
     }
+  }
+
+  // Crusted shells breaking: stone chips.
+  cracked(cells) {
+    for (const c of cells) {
+      const [x, y] = this.centre(c.x, c.y);
+      this.particles.burst(x, y, '#8a7a68', this.cell, { drops: true });
+    }
+    this.shake(2);
+  }
+
+  // A new row of oil has risen: slide everything up from a row lower.
+  tideRose() {
+    if (!this.reducedMotion) this.riseOffset = this.cell;
+    this.squash.clear(); // cell positions moved
+    this.shake(3);
+  }
+
+  // A trapped creature's bubble pops and it swims up and away.
+  freed(gx, gy, species) {
+    const [x, y] = this.centre(gx, gy);
+    this.particles.ring(x, y, this.cell * 0.9);
+    this.particles.burst(x, y, '#e8fbff', this.cell);
+    this.freedList.push({ gx, gy, species, age: 0 });
+  }
+
+  // Lightning Eel / Pufferfish / Sea Star flashes.
+  zap(kind, gx, gy) {
+    this.zaps.push({ kind, gx, gy, age: 0 });
+    const [x, y] = this.centre(gx, gy);
+    if (kind === 'puffer') this.particles.ring(x, y, this.cell * 1.4);
+    this.shake(kind === 'eel' ? 7 : 6);
   }
 
   bomb(gx, gy) {
@@ -186,6 +226,8 @@ export class Renderer {
     const clearT = game.state === 'clearing' ? Math.min(1, game.timer / CLEAR_ANIM_MS) : 0;
     const now = performance.now();
     const wobbleFrame = this.reducedMotion ? 0 : Math.floor(t / 90) % WOBBLE_FRAMES;
+    this.riseOffset = Math.max(0, this.riseOffset - (cell * dt) / 220);
+    const lift = ([px, py]) => [px, py + this.riseOffset];
 
     // Connectors between joined halves sit behind the pearls.
     for (let y = 0; y < board.rows; y++) {
@@ -194,7 +236,7 @@ export class Renderer {
         if (!c || c.kind !== 'pearl' || (c.link !== 'R' && c.link !== 'D')) continue;
         const [dx, dy] = LINK_DIRS[c.link];
         const fade = clearing.has(y * board.cols + x) || clearing.has((y + dy) * board.cols + x + dx) ? 1 - clearT : 1;
-        this.connector(this.centre(x, y), this.centre(x + dx, y + dy), r, fade, c.color, board.get(x + dx, y + dy)?.color);
+        this.connector(lift(this.centre(x, y)), lift(this.centre(x + dx, y + dy)), r, fade, c.color, board.get(x + dx, y + dy)?.color);
       }
     }
 
@@ -224,11 +266,18 @@ export class Renderer {
             }
           }
         }
+        if (c.kind === 'creature') {
+          const bob = this.reducedMotion ? 0 : Math.sin(t * 0.003 + x * 1.7 + y) * r * 0.08;
+          this.stamp(this.sprites.creature(c.species), cx, cy + this.riseOffset + bob, S * sx, S * sy, alpha);
+          continue;
+        }
         let sprite;
         if (c.kind === 'blob') sprite = this.sprites.blob(c.color, (x * 7 + y * 3) % BLOB_VARIANTS, (wobbleFrame + x + y * 2) % WOBBLE_FRAMES);
         else if (c.wild) sprite = this.sprites.rainbow();
         else sprite = this.sprites.pearl(c.color);
-        this.stamp(sprite, cx, cy + (sy < 1 ? r * (1 - sy) : 0), S * sx, S * sy, alpha);
+        const ry = cy + this.riseOffset + (sy < 1 ? r * (1 - sy) : 0);
+        this.stamp(sprite, cx, ry, S * sx, S * sy, alpha);
+        if (c.crust) this.stamp(this.sprites.crust(), cx, ry, S * sx, S * sy, alpha);
       }
     }
 
@@ -250,10 +299,7 @@ export class Renderer {
       const pts = this.disp.cells.map((d) => [ox + (d.x + 0.5) * cell, oy + (d.y + 0.5) * cell]);
       if (pts.length === 2) this.connector(pts[0], pts[1], r, 1, cells[0].color, cells[1].color);
       cells.forEach((c, i) => {
-        let sprite;
-        if (c.special === 'bomb') sprite = this.sprites.bomb();
-        else if (c.special === 'rainbow') sprite = this.sprites.rainbow();
-        else sprite = this.sprites.pearl(c.color);
+        const sprite = c.special ? this.sprites.special(c.special) : this.sprites.pearl(c.color);
         const pulse = c.special ? 1 + 0.06 * Math.sin(t * 0.012) : 1;
         this.stamp(sprite, pts[i][0], pts[i][1], S * pulse, S * pulse, 1);
       });
@@ -261,6 +307,26 @@ export class Renderer {
     } else {
       this.disp = null;
     }
+
+    // ---- Power-up flashes
+    this.drawZaps(board, dt);
+
+    // ---- Freed creatures swim up and out of the tank
+    for (const f of this.freedList) {
+      f.age += dt;
+      const k = Math.min(1, f.age / FREED_MS);
+      const img = creatureImage(f.species);
+      if (!img.complete || !img.naturalWidth) continue;
+      const [fx, fy] = this.centre(f.gx, f.gy);
+      const size = cell * (1.2 + 0.5 * Math.sin(Math.min(1, k * 3) * Math.PI / 2));
+      ctx.save();
+      ctx.globalAlpha = k < 0.6 ? 1 : Math.max(0, 1 - (k - 0.6) / 0.4);
+      ctx.translate(fx + Math.sin(k * Math.PI * 4) * cell * 0.25, fy - k * k * cell * 5);
+      ctx.rotate(Math.sin(k * Math.PI * 4) * 0.15);
+      ctx.drawImage(img, -size / 2, -size / 2, size, size);
+      ctx.restore();
+    }
+    this.freedList = this.freedList.filter((f) => f.age < FREED_MS);
 
     // ---- Particles
     this.particles.update(dt);
@@ -288,6 +354,58 @@ export class Renderer {
       ctx.restore();
     }
     this.floats = this.floats.filter((f) => f.age < 1200);
+  }
+
+  drawZaps(board, dt) {
+    const { ctx, cell, ox, oy } = this;
+    for (const z of this.zaps) {
+      z.age += dt;
+      const k = Math.min(1, z.age / 450);
+      const a = 1 - k;
+      const [cx, cy] = this.centre(z.gx, z.gy);
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      if (z.kind === 'eel' || z.kind === 'puffer') {
+        // Lightning down the column (and, for the puffer, across the row).
+        const bolt = (x0, y0, x1, y1) => {
+          ctx.beginPath();
+          ctx.moveTo(x0, y0);
+          const n = 10;
+          for (let i = 1; i < n; i++) {
+            const tt = i / n;
+            const j = (Math.random() - 0.5) * cell * 0.5;
+            ctx.lineTo(x0 + (x1 - x0) * tt + (y1 !== y0 ? j : 0), y0 + (y1 - y0) * tt + (x1 !== x0 ? j : 0));
+          }
+          ctx.lineTo(x1, y1);
+          ctx.stroke();
+        };
+        ctx.strokeStyle = z.kind === 'eel' ? `rgba(255,236,120,${a})` : `rgba(255,200,120,${a})`;
+        ctx.shadowColor = z.kind === 'eel' ? '#ffe14d' : '#ffb020';
+        ctx.shadowBlur = cell * 0.6;
+        ctx.lineWidth = cell * 0.14;
+        bolt(cx, oy, cx, oy + board.rows * cell);
+        if (z.kind === 'puffer') bolt(ox, cy, ox + board.cols * cell, cy);
+        ctx.fillStyle = z.kind === 'eel' ? `rgba(255,240,150,${0.18 * a})` : `rgba(255,190,90,${0.16 * a})`;
+        ctx.fillRect(cx - cell / 2, oy, cell, board.rows * cell);
+        if (z.kind === 'puffer') ctx.fillRect(ox, cy - cell / 2, board.cols * cell, cell);
+      } else if (z.kind === 'seastar') {
+        // A star burst over the 5x5 area.
+        ctx.translate(cx, cy);
+        ctx.rotate(k * 0.8);
+        ctx.fillStyle = `rgba(255,170,120,${0.35 * a})`;
+        ctx.beginPath();
+        const R = cell * (1.2 + 1.5 * k);
+        for (let i = 0; i < 10; i++) {
+          const ang = -Math.PI / 2 + (i * Math.PI) / 5;
+          const rad = i % 2 ? R * 0.42 : R;
+          ctx.lineTo(Math.cos(ang) * rad, Math.sin(ang) * rad);
+        }
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+    this.zaps = this.zaps.filter((z) => z.age < 450);
   }
 
   stamp(sprite, cx, cy, w, h, alpha) {
@@ -330,8 +448,8 @@ export function drawNext(canvas, colors, special = null) {
   previewSprites.setSize(r, dpr);
   const S = previewSprites.sizeCss;
   const cy = rect.height / 2;
-  if (special === 'bomb') {
-    ctx.drawImage(previewSprites.bomb(), rect.width / 2 - S / 2, cy - S / 2, S, S);
+  if (special && special !== 'rainbow') {
+    ctx.drawImage(previewSprites.special(special), rect.width / 2 - S / 2, cy - S / 2, S, S);
     return;
   }
   const x1 = rect.width / 2 - r * 1.05;

@@ -1,6 +1,6 @@
 # Acceptance checks (PRD section 9)
 
-Results from the build at the end of stage 6, 30 November 2026. Automated tests: `npm test` (33 tests).
+Results from the build at the end of stage 6, 30 November 2026. Automated tests: `npm test` (33 tests at stage 6; 61 after the progression rework: 10 levels, Rising Tide, sea creatures, six power-ups).
 
 | Check | Result | How it was checked |
 | --- | --- | --- |

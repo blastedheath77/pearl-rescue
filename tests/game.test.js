@@ -2,8 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Board, COLS, ROWS } from '../src/game/board.js';
 import { createPair, tryRotate, lockPair, pairCells } from '../src/game/pieces.js';
-import { generateLevel, blobCount, MAX_LEVEL, mulberry32 } from '../src/game/levels.js';
-import { Game, CLEAR_ANIM_MS, FALL_STEP_MS, LOCK_DELAY_MS } from '../src/game/game.js';
+import { generateLevel, blobCount, blobTopRow, MAX_LEVEL, mulberry32, creatureFor, CREATURE_ORDER } from '../src/game/levels.js';
+import { Game, CLEAR_ANIM_MS, FALL_STEP_MS, LOCK_DELAY_MS, POINTS_PER_CREATURE } from '../src/game/game.js';
 
 const empty = (n = ROWS) => Array(n).fill('.'.repeat(COLS));
 
@@ -352,4 +352,278 @@ test('a diagonal match also takes its same-colour neighbours, and scores them as
   assert.equal(clear.blobs, 4);
   assert.equal(clear.pearls, 1);
   assert.equal(clear.points, 4 * 100 + 10);
+});
+
+// ---- Zones, crusted oil and Rising Tide -----------------------------------------------
+
+import { ZONES, zoneFor, crustShare, tideEvery, generateEndlessStart, TIDE_START_ROWS } from '../src/game/levels.js';
+
+const crusty = (c) => ({ kind: 'blob', color: c, link: null, crust: true });
+
+test('10 levels in two zones; the Kelp Forest brings crusted oil', () => {
+  assert.equal(MAX_LEVEL, 10);
+  assert.deepEqual(ZONES.map((z) => [z.name, z.from, z.to]), [['The Shallows', 1, 5], ['Kelp Forest', 6, 10]]);
+  assert.equal(zoneFor(5).id, 'shallows');
+  assert.equal(zoneFor(6).id, 'kelp');
+  for (let level = 1; level <= 10; level++) {
+    const b = generateLevel(level, mulberry32(level * 7));
+    let crusts = 0;
+    for (const row of b.cells) for (const c of row) if (c?.crust) crusts++;
+    assert.equal(crusts, Math.round(blobCount(level) * crustShare(level)), `level ${level}`);
+    if (level <= 5) assert.equal(crusts, 0);
+  }
+});
+
+test('a crusted blob in a match loses its shell first, then clears on the next match', () => {
+  const b = new Board();
+  b.set(0, 15, crusty(0)); b.set(1, 15, pearl(0)); b.set(2, 15, pearl(0)); b.set(3, 15, pearl(0));
+  b.set(7, 15, blob(1));
+  const events = [];
+  const g = new Game({ board: b, speed: 'slow', emit: (n, d) => events.push([n, d]) });
+  g.active = null;
+  g.resolve();
+  settle(g);
+  const crack = events.find(([n]) => n === 'blob_crack')[1];
+  assert.equal(crack.cells.length, 1);
+  assert.equal(crack.points, 50);
+  assert.ok(b.get(0, 15) && !b.get(0, 15).crust, 'still there, shell gone');
+  assert.equal(g.blobsLeft, 2, 'not counted as cleared');
+  // A second line through it now clears it.
+  for (const y of [12, 13, 14]) b.set(0, y, pearl(0));
+  events.length = 0;
+  g.state = 'falling';
+  g.resolve();
+  settle(g);
+  assert.equal(b.get(0, 15), null);
+  assert.ok(events.some(([n]) => n === 'blob_clear'));
+});
+
+test('power-ups smash crusted oil outright', () => {
+  const b = new Board();
+  for (let x = 0; x < 8; x++) b.set(x, 15, crusty(x % 3));
+  b.set(0, 14, blob(1));
+  const g = new Game({ board: b, emit: () => {} });
+  g.held = 'sweep';
+  g.usePowerUp();
+  settle(g);
+  assert.equal(g.blobsLeft, 1, 'the whole crusted bottom row is gone');
+});
+
+test('Rising Tide: starts with oil, pushes a new row up every few pairs, never wins', () => {
+  const start = generateEndlessStart(mulberry32(3));
+  assert.equal(start.highestRow(), 16 - TIDE_START_ROWS);
+  const events = [];
+  const g = new Game({ mode: 'endless', rng: mulberry32(5), emit: (n) => events.push(n) });
+  assert.equal(g.endless, true);
+  assert.equal(g.tideIn, tideEvery(0));
+  const top = g.board.highestRow();
+  for (let i = 0; i < tideEvery(0); i++) {
+    if (g.state !== 'falling') break;
+    g.active = { x: (i * 2) % 7, y: 0, rot: 0, colors: [i % 3, (i + 1) % 3] };
+    g.hardDrop();
+    settle(g);
+  }
+  assert.ok(events.includes('tide_rises'));
+  assert.equal(g.tides, 1);
+  assert.ok(g.board.highestRow() < top, 'everything moved up');
+  assert.ok(!events.includes('level_complete'));
+});
+
+test('Rising Tide overflows when a row rises with something in the top row', () => {
+  const b = new Board();
+  b.set(0, 0, pearl(1));
+  b.set(7, 15, blob(0));
+  const events = [];
+  const g = new Game({ mode: 'endless', board: b, emit: (n) => events.push(n) });
+  g.pairsSinceTide = tideEvery(0);
+  g.active = null;
+  g.finishMove();
+  assert.equal(g.state, 'lost');
+  assert.ok(events.includes('game_over'));
+});
+
+// ---- Trapped sea creatures --------------------------------------------------------
+
+const creature = (species = 'crab') => ({ kind: 'creature', species });
+
+test('a trapped creature never matches, never falls and is not an oil blob', () => {
+  const b = Board.fromStrings(['....', '.c..', '....', 'r...']);
+  assert.equal(b.countBlobs(), 1);
+  assert.equal(b.countCreatures(), 1);
+  assert.equal(b.stepGravity(), 0);
+  b.set(0, 1, pearl(0)); b.set(2, 1, pearl(0)); b.set(3, 1, pearl(0));
+  assert.equal(b.findMatches().length, 0, 'the creature breaks the line');
+});
+
+test('a clear touching a creature frees it for bonus points', () => {
+  const b = new Board();
+  for (let x = 0; x < 4; x++) b.set(x, 15, pearl(0));
+  b.set(2, 14, creature('turtle'));
+  b.set(7, 15, blob(1));
+  const events = [];
+  const g = new Game({ board: b, speed: 'slow', emit: (n, d) => events.push([n, d]) });
+  assert.deepEqual(g.trapped, ['turtle']);
+  g.active = null;
+  g.resolve();
+  settle(g);
+  const freed = events.find(([n]) => n === 'creature_freed')[1];
+  assert.deepEqual([freed.x, freed.y, freed.species, freed.points], [2, 14, 'turtle', POINTS_PER_CREATURE]);
+  assert.equal(b.countCreatures(), 0);
+  assert.deepEqual(g.rescued, ['turtle']);
+  assert.deepEqual(g.trapped, []);
+  assert.equal(g.score, POINTS_PER_CREATURE + 4 * 10);
+});
+
+test('a clear that only reaches diagonally does not free a creature', () => {
+  const b = new Board();
+  for (let x = 0; x < 4; x++) b.set(x, 15, pearl(0));
+  b.set(4, 14, creature());
+  b.set(7, 15, blob(1));
+  const events = [];
+  const g = new Game({ board: b, emit: (n) => events.push(n) });
+  g.active = null;
+  g.resolve();
+  settle(g);
+  assert.ok(!events.includes('creature_freed'));
+  assert.equal(b.countCreatures(), 1);
+});
+
+test('cracking a crusted shell next to a creature frees it too', () => {
+  const b = new Board();
+  b.set(0, 15, crusty(0)); b.set(1, 15, pearl(0)); b.set(2, 15, pearl(0)); b.set(3, 15, pearl(0));
+  b.set(0, 14, creature());
+  const g = new Game({ board: b, emit: () => {} });
+  g.active = null;
+  g.resolve();
+  settle(g);
+  assert.deepEqual(g.rescued, ['crab']);
+});
+
+test('a power-up whose area covers a creature frees it', () => {
+  const b = new Board();
+  for (let x = 0; x < 7; x++) b.set(x, 15, blob(x % 3));
+  b.set(7, 15, creature('octopus'));
+  b.set(7, 10, blob(0));
+  const g = new Game({ board: b, emit: () => {} });
+  g.held = 'sweep';
+  g.usePowerUp();
+  settle(g);
+  assert.deepEqual(g.rescued, ['octopus']);
+});
+
+test('levels 2-10 each trap one creature, in species order; level 1 has none', () => {
+  assert.equal(creatureFor(1), null);
+  for (let level = 1; level <= MAX_LEVEL; level++) {
+    const b = generateLevel(level, mulberry32(level * 31));
+    const found = [];
+    for (let y = 0; y < b.rows; y++) for (let x = 0; x < b.cols; x++) if (b.get(x, y)?.kind === 'creature') found.push({ x, y, ...b.get(x, y) });
+    if (level === 1) { assert.equal(found.length, 0); continue; }
+    assert.equal(found.length, 1, `level ${level}`);
+    assert.equal(found[0].species, CREATURE_ORDER[(level - 2) % 5]);
+    assert.ok(found[0].y > blobTopRow(level), 'below the top row of the oil');
+    assert.equal(b.countBlobs(), blobCount(level), 'blob count unchanged');
+    assert.equal(b.findMatches().length, 0);
+  }
+});
+
+test('winning a level does not need the creature freed', () => {
+  const b = new Board();
+  for (let x = 0; x < 3; x++) b.set(x, 15, blob(0));
+  b.set(7, 15, creature('jellyfish'));
+  const events = [];
+  const g = new Game({ board: b, emit: (n) => events.push(n) });
+  g.active = { x: 3, y: 0, rot: 1, colors: [1, 0] };
+  g.hardDrop();
+  settle(g);
+  assert.ok(events.includes('level_complete'));
+  assert.deepEqual(g.trapped, ['jellyfish']);
+});
+
+test('Rising Tide rows sometimes carry a creature, never two at once', () => {
+  const b = new Board();
+  const rng = mulberry32(9);
+  let seen = 0;
+  for (let i = 0; i < 40; i++) {
+    const g = new Game({ mode: 'endless', board: new Board(), rng, emit: () => {} });
+    g.active = null;
+    g.riseTide();
+    g.riseTide();
+    assert.ok(g.board.countCreatures() <= 1);
+    if (g.board.countCreatures()) seen++;
+    assert.equal(g.trapped.length, g.board.countCreatures());
+  }
+  assert.ok(seen > 0 && seen < 40);
+  assert.equal(b.countCreatures(), 0);
+});
+
+// ---- Lightning Eel, Pufferfish, Sea Star -------------------------------------------
+
+function landSpecial(board, kind, x) {
+  const events = [];
+  const g = new Game({ board, emit: (n, d) => events.push([n, d]) });
+  g.held = kind;
+  assert.ok(g.usePowerUp());
+  assert.equal(g.queuedSpecial, kind);
+  g.active = null;
+  g.spawn();
+  assert.equal(pairCells(g.active).length, 1, 'falls as a single piece');
+  assert.equal(g.rotate(1), false, 'nothing to rotate');
+  g.active = { ...g.active, x };
+  g.hardDrop();
+  settle(g);
+  return { g, events };
+}
+
+test('Lightning Eel clears the whole column it lands in, crusts and all', () => {
+  const b = new Board();
+  for (let y = 10; y < 16; y++) b.set(2, y, y % 2 ? crusty(y % 3) : pearl(y % 3));
+  b.set(3, 15, blob(0));
+  b.set(1, 15, blob(1));
+  const { g, events } = landSpecial(b, 'eel', 2);
+  assert.ok(events.some(([n, d]) => n === 'powerup_eel' && d.x === 2));
+  assert.equal(b.cellsInColumn(2).length, 0);
+  assert.equal(g.blobsLeft, 2, 'neighbouring columns untouched');
+});
+
+test('Pufferfish clears its row and column', () => {
+  const b = new Board();
+  for (let x = 0; x < 8; x++) b.set(x, 15, blob(x % 3));
+  for (let x = 0; x < 8; x++) if (x !== 4) b.set(x, 14, pearl((x + 1) % 3));
+  b.set(4, 15, null);
+  b.set(4, 15, blob(2));
+  // It lands at (4, 14), the only gap in row 14.
+  const { g, events } = landSpecial(b, 'puffer', 4);
+  assert.ok(events.some(([n, d]) => n === 'powerup_puffer' && d.x === 4 && d.y === 14));
+  assert.equal(b.cellsInRow(14).length, 0, 'row cleared');
+  assert.equal(b.get(4, 15), null, 'column cleared');
+  assert.equal(g.blobsLeft, 7);
+});
+
+test('Sea Star clears one colour within 5x5: the colour it lands on', () => {
+  const b = new Board();
+  for (let x = 0; x < 8; x++) b.set(x, 15, blob(x % 3)); // 0 1 2 0 1 2 0 1
+  b.set(3, 14, blob(0)); // it lands on this red blob at (3, 13)
+  b.set(3, 12, null);
+  const { g, events } = landSpecial(b, 'seastar', 3);
+  const ev = events.find(([n]) => n === 'powerup_seastar')[1];
+  assert.equal(ev.color, 0);
+  // Red within x 1..5, y 11..15: (3,14), (3,15). Red at (0,15), (6,15) is outside.
+  assert.equal(b.get(3, 14), null);
+  assert.equal(b.get(3, 15), null);
+  assert.ok(b.get(0, 15) && b.get(6, 15));
+  assert.ok(b.get(1, 15) && b.get(2, 15), 'other colours stay');
+  assert.equal(g.blobsLeft, 7);
+});
+
+test('Sea Star on the floor picks the most common colour nearby', () => {
+  const b = new Board();
+  b.set(1, 15, blob(2)); b.set(2, 14, blob(2)); b.set(4, 15, blob(1)); b.set(7, 0 + 15, blob(2));
+  b.set(5, 14, creature());
+  const { g, events } = landSpecial(b, 'seastar', 3);
+  assert.equal(events.find(([n]) => n === 'powerup_seastar')[1].color, 2);
+  assert.equal(b.get(1, 15), null);
+  assert.equal(b.get(2, 14), null);
+  assert.ok(b.get(4, 15), 'teal blob stays');
+  assert.ok(b.get(7, 15), 'gold blob outside the area stays');
+  assert.deepEqual(g.rescued, ['crab'], 'creature in the area is freed');
 });

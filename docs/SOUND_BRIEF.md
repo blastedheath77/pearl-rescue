@@ -6,10 +6,10 @@
 
 Pearl Rescue is a finished falling-block puzzle game. Every sound in it is a replaceable **slot**. Your job is to design the audio for those slots, load your files into the **Sound Lab**, and balance them by playing the game. The game itself never changes; only the audio does.
 
-There are **31 slots**: **20 Core** and **11 Extra**.
+There are **37 slots**: **20 Core** and **17 Extra**.
 
 - **Core slots (20)** must all be filled with your own files for submission.
-- **Extra slots (11)** are stretch goals for students aiming higher, marked *Extra* in the tables. Your lecturer will tell you how they count towards your grade.
+- **Extra slots (17)** are stretch goals for students aiming higher, marked *Extra* in the tables. Your lecturer will tell you how they count towards your grade.
 
 Any slot can be muted in the Sound Lab without removing the file, and any slot can be cleared to silence. An empty slot simply plays nothing.
 
@@ -61,15 +61,21 @@ Any slot can be muted in the Sound Lab without removing the file, and any slot c
 | 25 | `pearls_fall` | Extra | Loose pearls drop after a clear | No | Light tumbling or trickle | *(Default: random pitch ±50 c.)* |
 | 26 | `callout_great` | Extra | 3+ blobs in one move | No | Voice or musical call-out "Great!" | – |
 | 27 | `callout_amazing` | Extra | 5+ blobs in one move | No | Bigger call-out "Amazing!" | – |
+| 28 | `blob_crack` | Extra | A crusted oil blob's shell cracks (Kelp Forest) | No | Brittle, crunchy crack: the shell breaks but the oil is still there | Kelp Forest levels and Rising Tide. A match only cracks the shell; the blob needs a second clear (power-ups smash it outright). Can play for several blobs at once. *(Default: random pitch ±80 c, cooldown 30 ms.)* |
+| 29 | `tide_rises` | Extra | Rising Tide: a new row of oil pushes up from the bottom | No | Heavy, rumbling surge from below; should feel like pressure building | Rising Tide only: every few pairs (getting more frequent) the whole tank is pushed up a row. A good moment to build tension. |
+| 30 | `creature_freed` | Extra | A trapped sea creature's bubble pops and it swims free | No | Joyful pop and a bright, rising flourish: a small reward moment that cuts through the clear sounds | Levels 2-10 each trap one creature (crab, seahorse, turtle, jellyfish, octopus); Rising Tide sometimes traps one too. Plays on top of the clear that freed it, so leave room in the mix. |
 
 ### Power-ups
 
 | # | Slot | Tier | Plays when | Loop | Design brief | How the game uses it |
 | --- | --- | --- | --- | --- | --- | --- |
-| 28 | `powerup_charged` | Core | Power-up meter full | No | Bright "ready" shimmer | Plays when the charge meter fills (after 4 blobs, or fewer with pearl-only line clears helping). |
-| 29 | `powerup_bomb` | Core | Bubble Bomb lands | No | Big underwater bubble burst | Followed straight away by blob_clear for whatever it destroys. |
-| 30 | `powerup_rainbow` | Core | Rainbow Pearl placed | No | Magical, multi-tonal sparkle | – |
-| 31 | `powerup_sweep` | Extra | Current Sweep fires | No | Rushing water across the tank | Followed straight away by blob_clear for the blobs in the bottom row. |
+| 31 | `powerup_charged` | Core | Power-up meter full | No | Bright "ready" shimmer | Plays when the charge meter fills (after 4 blobs, or fewer with pearl-only line clears helping). |
+| 32 | `powerup_bomb` | Core | Bubble Bomb lands | No | Big underwater bubble burst | Followed straight away by blob_clear for whatever it destroys. |
+| 33 | `powerup_rainbow` | Core | Rainbow Pearl placed | No | Magical, multi-tonal sparkle | – |
+| 34 | `powerup_sweep` | Extra | Current Sweep fires | No | Rushing water across the tank | Followed straight away by blob_clear for the blobs in the bottom row. |
+| 35 | `powerup_eel` | Extra | Lightning Eel lands and zaps its whole column | No | Electric crackle and zap, fast and bright; a vertical strike | Followed straight away by blob_clear (or match_clear) for whatever was in the column. |
+| 36 | `powerup_puffer` | Extra | Pufferfish lands, puffs up and bursts across its row and column | No | Quick inflate then a spiky pop/burst | Followed straight away by blob_clear for its row and column: often the biggest single clear in the game. |
+| 37 | `powerup_seastar` | Extra | Sea Star lands and clears one colour around it | No | Sparkling, magical shimmer: precise rather than explosive | Followed straight away by blob_clear for the pieces of one colour it picks out. |
 
 ## How the adaptive music works
 

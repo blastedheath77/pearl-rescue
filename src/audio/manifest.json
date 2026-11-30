@@ -441,6 +441,54 @@
       }
     },
     {
+      "id": "blob_crack",
+      "tier": "extra",
+      "bus": "sfx",
+      "group": "Gameplay",
+      "playsWhen": "A crusted oil blob's shell cracks (Kelp Forest)",
+      "brief": "Brittle, crunchy crack: the shell breaks but the oil is still there",
+      "defaults": {
+        "volumeDb": -5,
+        "loop": false,
+        "pitchRandomCents": 80,
+        "maxVoices": 4,
+        "cooldownMs": 30,
+        "muted": false
+      }
+    },
+    {
+      "id": "tide_rises",
+      "tier": "extra",
+      "bus": "sfx",
+      "group": "Gameplay",
+      "playsWhen": "Rising Tide: a new row of oil pushes up from the bottom",
+      "brief": "Heavy, rumbling surge from below; should feel like pressure building",
+      "defaults": {
+        "volumeDb": -4,
+        "loop": false,
+        "pitchRandomCents": 0,
+        "maxVoices": 4,
+        "cooldownMs": 0,
+        "muted": false
+      }
+    },
+    {
+      "id": "creature_freed",
+      "tier": "extra",
+      "bus": "sfx",
+      "group": "Gameplay",
+      "playsWhen": "A trapped sea creature's bubble pops and it swims free",
+      "brief": "Joyful pop and a bright, rising flourish: a small reward moment that cuts through the clear sounds",
+      "defaults": {
+        "volumeDb": -4,
+        "loop": false,
+        "pitchRandomCents": 0,
+        "maxVoices": 4,
+        "cooldownMs": 0,
+        "muted": false
+      }
+    },
+    {
       "id": "powerup_charged",
       "tier": "core",
       "bus": "sfx",
@@ -497,6 +545,54 @@
       "brief": "Rushing water across the tank",
       "defaults": {
         "volumeDb": -5,
+        "loop": false,
+        "pitchRandomCents": 0,
+        "maxVoices": 4,
+        "cooldownMs": 0,
+        "muted": false
+      }
+    },
+    {
+      "id": "powerup_eel",
+      "tier": "extra",
+      "bus": "sfx",
+      "group": "Power-ups",
+      "playsWhen": "Lightning Eel lands and zaps its whole column",
+      "brief": "Electric crackle and zap, fast and bright; a vertical strike",
+      "defaults": {
+        "volumeDb": -3,
+        "loop": false,
+        "pitchRandomCents": 0,
+        "maxVoices": 4,
+        "cooldownMs": 0,
+        "muted": false
+      }
+    },
+    {
+      "id": "powerup_puffer",
+      "tier": "extra",
+      "bus": "sfx",
+      "group": "Power-ups",
+      "playsWhen": "Pufferfish lands, puffs up and bursts across its row and column",
+      "brief": "Quick inflate then a spiky pop/burst",
+      "defaults": {
+        "volumeDb": -3,
+        "loop": false,
+        "pitchRandomCents": 0,
+        "maxVoices": 4,
+        "cooldownMs": 0,
+        "muted": false
+      }
+    },
+    {
+      "id": "powerup_seastar",
+      "tier": "extra",
+      "bus": "sfx",
+      "group": "Power-ups",
+      "playsWhen": "Sea Star lands and clears one colour around it",
+      "brief": "Sparkling, magical shimmer: precise rather than explosive",
+      "defaults": {
+        "volumeDb": -4,
         "loop": false,
         "pitchRandomCents": 0,
         "maxVoices": 4,

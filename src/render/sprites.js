@@ -4,6 +4,8 @@
 // look is drawn once into a small offscreen canvas and then stamped with
 // drawImage. Blobs get a few shape variants and a short wobble cycle.
 
+import { creatureImage } from './creatures.js';
+
 export const COLORS = ['#FF6F91', '#2EC4B6', '#FFC857']; // coral pink, sea-glass teal, sunlit gold
 
 export const BLOB_VARIANTS = 4;
@@ -132,6 +134,169 @@ function drawBombInto(ctx, c, r) {
   ctx.beginPath();
   ctx.moveTo(c + r * 0.25, c - r * 0.3);
   ctx.quadraticCurveTo(c + r * 0.55, c - r * 0.6, c + r * 0.4, c - r * 0.85);
+  ctx.stroke();
+}
+
+// Shared bubble behind the power-up pieces: tint is an "r,g,b" string.
+function bubbleBack(ctx, c, r, tint) {
+  const g = ctx.createRadialGradient(c - r * 0.3, c - r * 0.35, r * 0.05, c, c, r);
+  g.addColorStop(0, 'rgba(255,255,255,0.9)');
+  g.addColorStop(0.45, `rgba(${tint},0.45)`);
+  g.addColorStop(1, `rgba(${tint},0.75)`);
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.arc(c, c, r, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,0.9)';
+  ctx.lineWidth = r * 0.09;
+  ctx.stroke();
+}
+
+function eyeAt(ctx, x, y, r) {
+  ctx.fillStyle = '#fff';
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#0b1630';
+  ctx.beginPath();
+  ctx.arc(x - r * 0.15, y + r * 0.1, r * 0.6, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+// Lightning Eel: an electric-yellow ribbon with a spark.
+function drawEelInto(ctx, c, r) {
+  bubbleBack(ctx, c, r, '40,60,140');
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  const path = () => {
+    ctx.beginPath();
+    ctx.moveTo(c - r * 0.55, c - r * 0.35);
+    ctx.bezierCurveTo(c - r * 0.1, c - r * 0.75, c + r * 0.25, c + r * 0.05, c - r * 0.05, c + r * 0.25);
+    ctx.bezierCurveTo(c - r * 0.3, c + r * 0.45, c + r * 0.2, c + r * 0.85, c + r * 0.6, c + r * 0.45);
+  };
+  path();
+  ctx.strokeStyle = '#b07a00';
+  ctx.lineWidth = r * 0.42;
+  ctx.stroke();
+  path();
+  ctx.strokeStyle = '#FFE14D';
+  ctx.lineWidth = r * 0.3;
+  ctx.stroke();
+  eyeAt(ctx, c - r * 0.5, c - r * 0.4, r * 0.11);
+  // Spark
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = r * 0.08;
+  ctx.beginPath();
+  ctx.moveTo(c + r * 0.45, c - r * 0.6);
+  ctx.lineTo(c + r * 0.28, c - r * 0.3);
+  ctx.lineTo(c + r * 0.48, c - r * 0.3);
+  ctx.lineTo(c + r * 0.3, c);
+  ctx.stroke();
+}
+
+// Pufferfish: a round, spiky fish.
+function drawPufferInto(ctx, c, r) {
+  bubbleBack(ctx, c, r, '40,110,150');
+  const R = r * 0.5;
+  ctx.fillStyle = '#c98a10';
+  for (let i = 0; i < 14; i++) {
+    const a = (i / 14) * Math.PI * 2;
+    ctx.beginPath();
+    ctx.moveTo(c + Math.cos(a - 0.16) * R, c + Math.sin(a - 0.16) * R);
+    ctx.lineTo(c + Math.cos(a) * R * 1.45, c + Math.sin(a) * R * 1.45);
+    ctx.lineTo(c + Math.cos(a + 0.16) * R, c + Math.sin(a + 0.16) * R);
+    ctx.fill();
+  }
+  const g = ctx.createLinearGradient(0, c - R, 0, c + R);
+  g.addColorStop(0, '#e89a1c');
+  g.addColorStop(0.55, '#ffc857');
+  g.addColorStop(1, '#fff1cc');
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.arc(c, c, R, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = 'rgba(160,100,10,0.5)';
+  for (const [dx, dy] of [[0.1, -0.5], [0.4, -0.3], [-0.1, -0.2], [0.3, 0.05]]) {
+    ctx.beginPath();
+    ctx.arc(c + dx * R, c + dy * R, R * 0.09, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  eyeAt(ctx, c - R * 0.45, c - R * 0.15, R * 0.24);
+  ctx.strokeStyle = '#7a4a00';
+  ctx.lineWidth = r * 0.05;
+  ctx.beginPath();
+  ctx.arc(c - R * 0.72, c + R * 0.3, R * 0.14, 0, Math.PI * 2);
+  ctx.stroke();
+}
+
+// Sea Star: five plump arms.
+function drawSeastarInto(ctx, c, r) {
+  bubbleBack(ctx, c, r, '120,50,110');
+  const outer = r * 0.72;
+  const inner = r * 0.32;
+  const star = () => {
+    ctx.beginPath();
+    for (let i = 0; i < 10; i++) {
+      const a = -Math.PI / 2 + (i * Math.PI) / 5;
+      const rad = i % 2 ? inner : outer;
+      const x = c + Math.cos(a) * rad;
+      const y = c + Math.sin(a) * rad + r * 0.04;
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.closePath();
+  };
+  ctx.lineJoin = 'round';
+  star();
+  ctx.strokeStyle = '#c4452a';
+  ctx.lineWidth = r * 0.22;
+  ctx.stroke();
+  const g = ctx.createRadialGradient(c - r * 0.15, c - r * 0.2, r * 0.05, c, c, outer);
+  g.addColorStop(0, '#ffd2a8');
+  g.addColorStop(0.5, '#ff8a4c');
+  g.addColorStop(1, '#e8553a');
+  star();
+  ctx.fillStyle = g;
+  ctx.fill();
+  ctx.strokeStyle = g;
+  ctx.lineWidth = r * 0.14;
+  ctx.stroke();
+  ctx.fillStyle = 'rgba(255,240,220,0.85)';
+  for (let i = 0; i < 5; i++) {
+    const a = -Math.PI / 2 + (i * 2 * Math.PI) / 5;
+    for (const k of [0.3, 0.5]) {
+      ctx.beginPath();
+      ctx.arc(c + Math.cos(a) * outer * k, c + Math.sin(a) * outer * k + r * 0.04, r * 0.045, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+}
+
+// A trapped creature: its picture inside a translucent bubble.
+function drawCreatureInto(ctx, c, r, img) {
+  const R = r * 1.02;
+  const g = ctx.createRadialGradient(c - R * 0.3, c - R * 0.35, R * 0.1, c, c, R);
+  g.addColorStop(0, 'rgba(230,250,255,0.28)');
+  g.addColorStop(0.7, 'rgba(150,215,245,0.14)');
+  g.addColorStop(1, 'rgba(200,240,255,0.42)');
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.arc(c, c, R, 0, Math.PI * 2);
+  ctx.fill();
+  if (img && img.complete && img.naturalWidth) {
+    const S = R * 1.85;
+    ctx.drawImage(img, c - S / 2, c - S / 2, S, S);
+  }
+  ctx.strokeStyle = 'rgba(225,250,255,0.75)';
+  ctx.lineWidth = R * 0.07;
+  ctx.beginPath();
+  ctx.arc(c, c, R, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,255,255,0.8)';
+  ctx.lineWidth = R * 0.09;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.arc(c, c, R * 0.78, Math.PI * 1.1, Math.PI * 1.45);
   ctx.stroke();
 }
 
@@ -303,6 +468,57 @@ function drawBlobInto(ctx, color, c, r, variant, frame) {
   }
 }
 
+// Crusted oil: a rough rocky shell around the blob, leaving the face and the
+// colour-blind mark visible through the middle.
+function drawCrustInto(ctx, c, r) {
+  const rand = variantRand(42);
+  const outer = [];
+  const n = 18;
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2;
+    const rr = r * (1.06 + rand() * 0.14);
+    outer.push([c + Math.cos(a) * rr, c + Math.sin(a) * rr * 0.96]);
+  }
+  ctx.save();
+  ctx.beginPath();
+  outer.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+  ctx.closePath();
+  ctx.ellipse(c, c + r * 0.02, r * 0.74, r * 0.72, 0, 0, Math.PI * 2, true); // the opening
+  const g = ctx.createRadialGradient(c - r * 0.3, c - r * 0.4, r * 0.2, c, c, r * 1.2);
+  g.addColorStop(0, '#9b8a76');
+  g.addColorStop(0.6, '#6e5f50');
+  g.addColorStop(1, '#3f362e');
+  ctx.fillStyle = g;
+  ctx.fill('evenodd');
+  // Plate seams and cracks.
+  ctx.strokeStyle = 'rgba(30, 24, 20, 0.6)';
+  ctx.lineWidth = r * 0.06;
+  ctx.lineCap = 'round';
+  for (let i = 0; i < 7; i++) {
+    const a = rand() * Math.PI * 2;
+    ctx.beginPath();
+    ctx.moveTo(c + Math.cos(a) * r * 0.76, c + Math.sin(a) * r * 0.74);
+    ctx.lineTo(c + Math.cos(a + 0.12) * r * 0.95, c + Math.sin(a + 0.12) * r * 0.92);
+    ctx.lineTo(c + Math.cos(a + 0.05) * r * 1.1, c + Math.sin(a + 0.05) * r * 1.06);
+    ctx.stroke();
+  }
+  // Barnacle bumps and highlights.
+  for (let i = 0; i < 6; i++) {
+    const a = rand() * Math.PI * 2;
+    const d = r * (0.85 + rand() * 0.18);
+    ctx.fillStyle = 'rgba(220, 210, 190, 0.55)';
+    ctx.beginPath();
+    ctx.arc(c + Math.cos(a) * d, c + Math.sin(a) * d, r * (0.05 + rand() * 0.05), 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.25)';
+  ctx.lineWidth = r * 0.07;
+  ctx.beginPath();
+  ctx.arc(c, c, r * 0.98, Math.PI * 1.1, Math.PI * 1.55);
+  ctx.stroke();
+  ctx.restore();
+}
+
 export class SpriteCache {
   constructor() {
     this.cache = new Map();
@@ -342,8 +558,35 @@ export class SpriteCache {
     return this.get('bomb', (ctx, c, r) => drawBombInto(ctx, c, r));
   }
 
+  eel() {
+    return this.get('eel', (ctx, c, r) => drawEelInto(ctx, c, r));
+  }
+
+  puffer() {
+    return this.get('puffer', (ctx, c, r) => drawPufferInto(ctx, c, r));
+  }
+
+  seastar() {
+    return this.get('seastar', (ctx, c, r) => drawSeastarInto(ctx, c, r));
+  }
+
+  // Any power-up piece by name.
+  special(kind) {
+    return ({ bomb: () => this.bomb(), rainbow: () => this.rainbow(), eel: () => this.eel(), puffer: () => this.puffer(), seastar: () => this.seastar() })[kind]?.() ?? this.bomb();
+  }
+
+  creature(species) {
+    const img = creatureImage(species);
+    const ready = img.complete && img.naturalWidth > 0;
+    return this.get(`c${species}${ready ? '' : ':wait'}`, (ctx, c, r) => drawCreatureInto(ctx, c, r, img));
+  }
+
   blob(color, variant, frame) {
     return this.get(`b${color}:${variant}:${frame}`, (ctx, c, r) => drawBlobInto(ctx, color, c, r, variant, frame));
+  }
+
+  crust() {
+    return this.get('crust', (ctx, c, r) => drawCrustInto(ctx, c, r));
   }
 
   // Sprite edge length in CSS px.

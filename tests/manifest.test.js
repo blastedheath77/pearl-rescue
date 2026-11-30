@@ -6,12 +6,12 @@ import { starsFor } from '../src/game/levels.js';
 
 const manifest = JSON.parse(readFileSync(new URL('../src/audio/manifest.json', import.meta.url)));
 
-test('manifest has 31 unique slots: 20 Core, 11 Extra', () => {
+test('manifest has 37 unique slots: 20 Core, 17 Extra', () => {
   const ids = manifest.slots.map((s) => s.id);
-  assert.equal(ids.length, 31);
-  assert.equal(new Set(ids).size, 31);
+  assert.equal(ids.length, 37);
+  assert.equal(new Set(ids).size, 37);
   assert.equal(manifest.slots.filter((s) => s.tier === 'core').length, 20);
-  assert.equal(manifest.slots.filter((s) => s.tier === 'extra').length, 11);
+  assert.equal(manifest.slots.filter((s) => s.tier === 'extra').length, 17);
 });
 
 test('every slot belongs to a real category (no "Extras" group)', () => {

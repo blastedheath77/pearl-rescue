@@ -2,7 +2,7 @@
 // Logs every slot as it fires and shows which of the 32 slots the game has
 // triggered this session. Click a slot to audition it.
 
-export function setupDebug(audio, manifest, { onUnlockAll, adaptive, getDanger } = {}) {
+export function setupDebug(audio, manifest, { onUnlockAll, onRescueAll, adaptive, getDanger } = {}) {
   const panel = document.createElement('aside');
   panel.className = 'debug';
   panel.hidden = true;
@@ -17,7 +17,7 @@ export function setupDebug(audio, manifest, { onUnlockAll, adaptive, getDanger }
       <label><input type="checkbox" data-ref="quantise" /> Quantise fades to bar</label>
     </div>
     <div><button type="button" data-ref="clear" data-sound="none">Clear log</button>
-      <button type="button" data-ref="unlock" data-sound="none">Unlock all levels</button></div>
+      <button type="button" data-ref="unlock" data-sound="none">Unlock all levels</button> <button type="button" data-ref="rescue" data-sound="none">Rescue all creatures</button></div>
     <ul class="log" data-ref="log"></ul>`;
   document.body.appendChild(panel);
   const ref = (name) => panel.querySelector(`[data-ref="${name}"]`);
@@ -104,6 +104,7 @@ export function setupDebug(audio, manifest, { onUnlockAll, adaptive, getDanger }
   ref('close').addEventListener('click', toggle);
   ref('clear').addEventListener('click', () => ref('log').replaceChildren());
   ref('unlock').addEventListener('click', () => onUnlockAll?.());
+  ref('rescue').addEventListener('click', () => onRescueAll?.());
   ref('quantise').addEventListener('change', (e) => {
     if (adaptive) adaptive.settings.quantiseToBar = e.target.checked;
   });

@@ -7,7 +7,7 @@ import '@fontsource/nunito/latin-900.css';
 import './styles/main.css';
 
 import { Game, CHARGE_FULL } from './game/game.js';
-import { MAX_LEVEL, SPEEDS, starsFor } from './game/levels.js';
+import { MAX_LEVEL, SPEEDS, starsFor, ZONES, ENDLESS, zoneFor, CREATURES, creatureFor } from './game/levels.js';
 import { pairCells } from './game/pieces.js';
 import { Renderer, drawNext } from './render/renderer.js';
 import { setupKeyboard, setupTouch } from './input.js';
@@ -18,11 +18,12 @@ import { playGameEvent, playEndSting, TALLY_STEPS, TALLY_STEP_MS, STAR_GAP_MS, S
 import { applyStoredSoundSet, reloadFile, reloadSettings, reloadAdaptive } from './audio/soundSet.js';
 import { onChange as onSoundSetChange, getProject } from './audio/storage.js';
 import manifest from './audio/manifest.json';
-import { loadUnlocked, saveUnlocked, loadStars, saveStars } from './progress.js';
+import { loadUnlocked, saveUnlocked, loadStars, saveStars, loadEndlessUnlocked, saveEndlessUnlocked, loadEndlessBest, saveEndlessBest, loadRescued, saveRescued } from './progress.js';
 import { loadSettings, saveSettings, sliderToGain } from './settings.js';
 import { setupDebug } from './debug.js';
 import { openOrFocus, GAME_TAB, LAB_TAB } from './openTab.js';
 import { createAquarium, fishSVG, SPECIES } from './render/fish.js';
+import { creatureSVG } from './render/creatures.js';
 
 // Name this tab so the Sound Lab's "Open game" finds it instead of reloading it.
 window.name = GAME_TAB;
@@ -33,6 +34,9 @@ const POWER_INFO = {
   bomb: { name: 'Bubble Bomb', icon: 'i-bomb' },
   rainbow: { name: 'Rainbow Pearl', icon: 'i-rainbow' },
   sweep: { name: 'Current Sweep', icon: 'i-sweep' },
+  eel: { name: 'Lightning Eel', icon: 'i-eel' },
+  puffer: { name: 'Pufferfish', icon: 'i-puffer' },
+  seastar: { name: 'Sea Star', icon: 'i-seastar' },
 };
 
 // ---- Phone frame ------------------------------------------------------------
@@ -169,7 +173,9 @@ let game = null;
 let paused = false;
 let countdown = null; // { step, t } while the 3-2-1 runs
 let unlocked = loadUnlocked();
+let endlessUnlocked = loadEndlessUnlocked();
 let starsByLevel = loadStars();
+let rescuedByLevel = loadRescued();
 let selectedLevel = unlocked;
 let lastNextKey = '';
 let lastScore = -1;
@@ -211,7 +217,10 @@ const history = [];
 let settingsFromPause = false;
 
 // Fish swim by on the main menu only (stopped elsewhere to save battery).
-const aquarium = createAquarium($('aquarium'), { reducedMotion: () => settings.reducedMotion });
+const aquarium = createAquarium($('aquarium'), {
+  reducedMotion: () => settings.reducedMotion,
+  getCreatures: () => Object.keys(rescuedByLevel).sort((a, b) => a - b).map((l) => rescuedByLevel[l]),
+});
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) aquarium.stop();
   else if (current === 'menu') aquarium.start();
@@ -298,40 +307,77 @@ document.querySelectorAll('[data-speed]').forEach((b) =>
   })
 );
 
+function shakeButton(b) {
+  b.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-6px)' }, { transform: 'translateX(6px)' }, { transform: 'translateX(0)' }], { duration: 300 });
+}
+
+// Level select: one section per zone, then the Rising Tide tile.
 function buildLevelGrid() {
-  const grid = $('levelGrid');
-  grid.replaceChildren();
-  for (let n = 1; n <= MAX_LEVEL; n++) {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'lvl';
-    b.dataset.sound = 'none';
-    const locked = n > unlocked;
-    if (locked) {
-      b.classList.add('locked');
-      b.innerHTML = '<svg><use href="#i-lock" /></svg>';
-      b.setAttribute('aria-label', `Level ${n}, locked`);
-    } else {
-      const s = starsByLevel[n] ?? 0;
-      b.innerHTML = `${n}<span class="s"><b>${'★'.repeat(s)}</b>${'★'.repeat(3 - s)}</span>`;
-      b.setAttribute('aria-label', `Level ${n}, ${s} stars`);
-      if (n === selectedLevel) b.classList.add('current');
-    }
-    b.addEventListener('click', () => {
+  const host = $('levelGrid');
+  host.replaceChildren();
+  for (const zone of ZONES) {
+    const section = document.createElement('section');
+    section.className = `zone-block zone-${zone.id}`;
+    section.innerHTML = `<h3>${zone.name}<small>Levels ${zone.from}–${zone.to}</small></h3><div class="level-row"></div>`;
+    const row = section.querySelector('.level-row');
+    for (let n = zone.from; n <= zone.to; n++) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'lvl';
+      b.dataset.sound = 'none';
+      const locked = n > unlocked;
+      // Each level from 2 traps a creature: shown in colour once rescued.
+      const species = creatureFor(n);
+      const saved = species && rescuedByLevel[n] === species;
+      const badge = species ? `<span class="cr${saved ? '' : ' missing'}">${creatureSVG(species)}</span>` : '';
+      const creatureLabel = species ? `, ${CREATURES[species].toLowerCase()} ${saved ? 'rescued' : 'still trapped'}` : '';
       if (locked) {
-        audio.play('ui_level_locked');
-        b.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-6px)' }, { transform: 'translateX(6px)' }, { transform: 'translateX(0)' }], { duration: 300 });
-        return;
+        b.classList.add('locked');
+        b.innerHTML = `<svg><use href="#i-lock" /></svg>${badge}`;
+        b.setAttribute('aria-label', `Level ${n}, locked${creatureLabel}`);
+      } else {
+        const st = starsByLevel[n] ?? 0;
+        b.innerHTML = `${n}<span class="s"><b>${'★'.repeat(st)}</b>${'★'.repeat(3 - st)}</span>${badge}`;
+        b.setAttribute('aria-label', `Level ${n}, ${st} stars${creatureLabel}`);
+        if (n === selectedLevel) b.classList.add('current');
       }
-      audio.play('ui_button_click');
-      startLevel(n);
-    });
-    grid.appendChild(b);
+      b.addEventListener('click', () => {
+        if (locked) {
+          audio.play('ui_level_locked');
+          shakeButton(b);
+          return;
+        }
+        audio.play('ui_button_click');
+        startLevel(n);
+      });
+      row.appendChild(b);
+    }
+    host.appendChild(section);
   }
+
+  const tide = document.createElement('button');
+  tide.type = 'button';
+  tide.className = `endless-tile${endlessUnlocked ? '' : ' locked'}`;
+  tide.dataset.sound = 'none';
+  const best = loadEndlessBest();
+  tide.innerHTML = endlessUnlocked
+    ? `<span class="t">🌊 ${ENDLESS.name}</span><span class="d">Endless · ${best ? `Best ${best.toLocaleString()}` : 'How long can you last?'}</span>`
+    : `<span class="t"><svg><use href="#i-lock" /></svg> ${ENDLESS.name}</span><span class="d">Clear level ${MAX_LEVEL} to unlock</span>`;
+  tide.addEventListener('click', () => {
+    if (!endlessUnlocked) {
+      audio.play('ui_level_locked');
+      shakeButton(tide);
+      return;
+    }
+    audio.play('ui_button_click');
+    startEndless();
+  });
+  host.appendChild(tide);
 }
 
 // ---- How to play cards -------------------------------------------------------
 
+$('howCreatures').innerHTML = ['crab', 'turtle', 'jellyfish'].map((sp) => `<span>${creatureSVG(sp)}</span>`).join('');
 const howCards = $('howCards');
 const howDots = [...$('howDots').children];
 let howAt = 0; // current card; follows swipes, and Next sets it directly
@@ -373,6 +419,7 @@ const ui = {
   ovTitle: $('ovTitle'),
   ovStars: $('ovStars'),
   ovText: $('ovText'),
+  ovCreature: $('ovCreature'),
   ovButtons: $('ovButtons'),
   cheerFish: $('cheerFish'),
 };
@@ -383,6 +430,7 @@ function showOverlay(title, text, buttons, { stars = false, cheer = false } = {}
   ui.ovText.textContent = text;
   ui.ovStars.hidden = !stars;
   ui.cheerFish.hidden = !cheer;
+  ui.ovCreature.hidden = true;
   ui.ovStars.querySelectorAll('span').forEach((s) => s.classList.remove('on'));
   ui.ovButtons.replaceChildren(
     ...buttons.map(([label, fn, primary, sound]) => {
@@ -442,11 +490,33 @@ function onGameEvent(name, data) {
     case 'powerup_bomb':
       renderer.bomb(data.x, data.y);
       break;
+    case 'powerup_eel':
+    case 'powerup_puffer':
+    case 'powerup_seastar':
+      renderer.zap(name.slice(8), data.x, data.y);
+      break;
+    case 'creature_freed': {
+      renderer.freed(data.x, data.y, data.species);
+      renderer.addFloat(`${CREATURES[data.species]} rescued!`, 3.5, Math.max(2, data.y - 1), '#9ff5e8', 0.8);
+      // A level's own creature joins the aquarium (Rising Tide ones are bonus points).
+      if (!game.endless && data.species === creatureFor(game.level) && rescuedByLevel[game.level] !== data.species) {
+        rescuedByLevel = saveRescued(game.level, data.species);
+        aquarium.refresh();
+      }
+      break;
+    }
     case 'powerup_rainbow':
       renderer.addFloat('✦', data.x, data.y, '#ffffff', 1.2);
       break;
     case 'powerup_sweep':
       renderer.shake(6);
+      break;
+    case 'blob_crack':
+      renderer.cracked(data.cells);
+      break;
+    case 'tide_rises':
+      renderer.tideRose();
+      renderer.addFloat('The tide rises!', 3.5, 12, '#9fd8ff', 0.8);
       break;
     case 'level_complete':
     case 'game_over':
@@ -458,7 +528,14 @@ function onGameEvent(name, data) {
 
 function endLevel(won) {
   const ended = game;
-  if (won) {
+  if (ended.endless) {
+    ended.newBest = saveEndlessBest(ended.score);
+  } else if (won) {
+    if (ended.level === MAX_LEVEL && !endlessUnlocked) {
+      endlessUnlocked = true;
+      ended.unlockedEndless = true;
+      saveEndlessUnlocked();
+    }
     if (ended.level >= unlocked && ended.level < MAX_LEVEL) {
       unlocked = ended.level + 1;
       saveUnlocked(unlocked);
@@ -483,8 +560,36 @@ const COUNTDOWN_STEP_MS = 600; // one beat at 100 BPM
 
 function startLevel(level) {
   selectedLevel = level;
+  startGame({ mode: 'level', level });
+}
+
+function startEndless() {
+  startGame({ mode: 'endless' });
+}
+
+const restartCurrent = () => (game.endless ? startEndless() : startLevel(game.level));
+
+// Zone look (tank colours) and the banner shown during the countdown.
+function setZone(id) {
+  for (const z of ['shallows', 'kelp', 'tide']) $('app').classList.toggle(`zone-${z}`, z === id);
+}
+
+function showZoneBanner(g) {
+  const el = $('zoneBanner');
+  const zone = g.endless ? ENDLESS : zoneFor(g.level);
+  const firstOfZone = g.endless || g.level === zone.from;
+  el.innerHTML = `<b>${zone.name}</b><span>${g.endless ? 'Endless' : `Level ${g.level}`}</span>${firstOfZone ? `<small>${zone.intro}</small>` : ''}`;
+  el.hidden = false;
+  el.classList.remove('show');
+  void el.offsetWidth;
+  el.classList.add('show');
+}
+
+function startGame({ mode, level }) {
   keyboard.reset();
-  game = new Game({ level, speed: settings.speed, emit: onGameEvent });
+  game = new Game({ mode, level, speed: settings.speed, emit: onGameEvent });
+  setZone(game.endless ? 'tide' : zoneFor(game.level).id);
+  showZoneBanner(game);
   renderer.reset();
   paused = false;
   audio.setDuck('pause', false);
@@ -524,6 +629,7 @@ function updateCountdown(dt) {
     adaptive.start(0.05); // base + tension stems, phase-locked; tension silent until danger
   } else {
     showCountdown('');
+    $('zoneBanner').hidden = true;
     countdown = null;
   }
 }
@@ -531,8 +637,10 @@ function updateCountdown(dt) {
 function showWin() {
   const g = game;
   const hasNext = g.level < MAX_LEVEL;
-  showOverlay('Reef cleared!', `Level ${g.level} · Score 0`, [
+  const toTide = g.level === MAX_LEVEL;
+  showOverlay(toTide ? 'The reef is saved!' : 'Reef cleared!', `Level ${g.level} · Score 0`, [
     ...(hasNext ? [['Next level', () => startLevel(g.level + 1), true]] : []),
+    ...(toTide ? [[`${ENDLESS.name} ▶`, startEndless, true]] : []),
     ['Retry', () => startLevel(g.level)],
     ['Menu', quitToMenu, false, 'ui_back'],
   ], { stars: true, cheer: true });
@@ -543,9 +651,23 @@ function showWin() {
   for (let i = 1; i <= steps; i++) {
     setTimeout(() => {
       if (game !== g) return;
-      ui.ovText.textContent = `Level ${g.level} · Score ${Math.round((g.score * i) / steps).toLocaleString()}`;
+      ui.ovText.textContent = `Level ${g.level} · Score ${Math.round((g.score * i) / steps).toLocaleString()}`
+        + (i === steps && g.unlockedEndless ? `. You've unlocked ${ENDLESS.name}: the endless mode.` : '');
       audio.play('score_tally');
     }, i * TALLY_STEP_MS);
+  }
+  // Did they rescue this level's creature?
+  const species = creatureFor(g.level);
+  if (species) {
+    const name = CREATURES[species].toLowerCase();
+    const freedNow = g.rescued.includes(species);
+    const safeBefore = !freedNow && rescuedByLevel[g.level] === species;
+    ui.ovCreature.className = `ov-creature ${freedNow || safeBefore ? 'saved' : 'trapped'}`;
+    ui.ovCreature.innerHTML = `<span class="pic">${creatureSVG(species)}</span><span></span>`;
+    ui.ovCreature.lastChild.textContent = freedNow ? `You rescued the ${name}! It's joined your aquarium.`
+      : safeBefore ? `The ${name} is safe in your aquarium.`
+        : `The ${name} is still trapped. Replay to rescue it.`;
+    ui.ovCreature.hidden = false;
   }
   for (let s = 0; s < stars; s++) {
     setTimeout(() => {
@@ -557,6 +679,14 @@ function showWin() {
 }
 
 function showLose() {
+  if (game.endless) {
+    const best = loadEndlessBest();
+    showOverlay('The tide won', `Score ${game.score.toLocaleString()} · ${game.tides} tide${game.tides === 1 ? '' : 's'} survived${game.newBest ? ' · New best!' : ` · Best ${best.toLocaleString()}`}`, [
+      ['Try again', startEndless, true],
+      ['Menu', quitToMenu, false, 'ui_back'],
+    ]);
+    return;
+  }
   showOverlay('Tank overflowed', `Final score ${game.score.toLocaleString()}`, [
     ['Retry', () => startLevel(game.level), true],
     ['Menu', quitToMenu, false, 'ui_back'],
@@ -566,7 +696,7 @@ function showLose() {
 function showPause() {
   showOverlay('Paused', '', [
     ['Resume', () => togglePause(), true, 'none'],
-    ['Restart', () => startLevel(game.level)],
+    ['Restart', restartCurrent],
     ['Settings', () => { hideOverlay(); settingsFromPause = true; go('settings'); }],
     // Edit sounds mid-level: changes are heard here as soon as you come back.
     ['Sound Lab', openSoundLab],
@@ -598,6 +728,7 @@ function quitToMenu() {
   audio.setDuck('pause', false);
   audio.playMusic('music_menu');
   hideOverlay();
+  setZone(null);
   history.length = 0;
   showScreen('menu');
 }
@@ -649,6 +780,13 @@ setupDebug(audio, manifest, {
   onUnlockAll: () => {
     unlocked = MAX_LEVEL;
     saveUnlocked(unlocked);
+    endlessUnlocked = true;
+    saveEndlessUnlocked();
+    if (current === 'levels') buildLevelGrid();
+  },
+  onRescueAll: () => {
+    for (let n = 2; n <= MAX_LEVEL; n++) rescuedByLevel = saveRescued(n, creatureFor(n));
+    aquarium.refresh();
     if (current === 'levels') buildLevelGrid();
   },
 });
@@ -658,6 +796,7 @@ setupDebug(audio, manifest, {
 const hud = {
   score: $('score'),
   level: $('levelLabel'),
+  pill: document.querySelector('.blob-pill'),
   blobs: $('blobs'),
   meter: (() => {
     // One segment per unit of charge, built from the game's constant.
@@ -683,11 +822,15 @@ function updateHud() {
     hud.score.textContent = game.score.toLocaleString();
     lastScore = game.score;
   }
-  const key = `${game.level}|${game.blobsLeft}|${game.charge}|${game.held}|${game.queuedSpecial}`;
+  const key = `${game.level}|${game.blobsLeft}|${game.charge}|${game.held}|${game.queuedSpecial}|${game.endless ? game.tideIn : ''}`;
   if (key !== lastHud) {
     lastHud = key;
-    hud.level.textContent = `Level ${game.level}`;
-    hud.blobs.textContent = game.blobsLeft;
+    hud.level.textContent = game.endless ? ENDLESS.name : `${zoneFor(game.level).name} · ${game.level}`;
+    // Levels: blobs left. Rising Tide: pairs until the next row rises.
+    hud.blobs.textContent = game.endless ? game.tideIn : game.blobsLeft;
+    hud.pill.classList.toggle('tide', game.endless);
+    hud.pill.classList.toggle('soon', game.endless && game.tideIn <= 2);
+    hud.pill.title = game.endless ? 'Pairs until the tide rises' : 'Oil blobs left';
     const filled = game.held ? CHARGE_FULL : game.charge;
     hud.meter.forEach((m, i) => m.classList.toggle('on', i < filled));
     hud.meterEl.classList.toggle('full', !!game.held);

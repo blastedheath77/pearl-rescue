@@ -223,6 +223,38 @@ export const GENERATORS = {
     noise(c, o, { dur: 0.45, peak: 0.5, f: 300, f2: 2500, q: 1.5, a: 0.2, pan: -0.6 });
     noise(c, o, { t: 0.4, dur: 0.45, peak: 0.5, f: 2500, f2: 300, q: 1.5, pan: 0.6 });
   }],
+  blob_crack: [0.3, (c, o) => {
+    noise(c, o, { dur: 0.08, peak: 0.6, f: 3200, q: 2, a: 0.001 });
+    for (let i = 0; i < 4; i++) noise(c, o, { t: 0.02 + i * 0.03, dur: 0.04, peak: 0.35, type: 'highpass', f: 2500 + rand() * 2500, a: 0.001 });
+    tone(c, o, { f: 220, f2: 140, dur: 0.12, peak: 0.25 });
+  }],
+  tide_rises: [1.4, (c, o) => {
+    noise(c, o, { dur: 1.3, peak: 0.55, type: 'lowpass', f: 120, f2: 900, q: 1.5, a: 0.5 });
+    tone(c, o, { f: 50, f2: 90, dur: 1.2, a: 0.4, peak: 0.5 });
+    tone(c, o, { t: 0.2, f: 100, f2: 180, dur: 1.0, a: 0.4, peak: 0.2, type: 'triangle' });
+  }],
+  creature_freed: [1.0, (c, o) => {
+    noise(c, o, { dur: 0.06, peak: 0.5, type: 'highpass', f: 2000, a: 0.001 });
+    tone(c, o, { f: 500, f2: 1400, dur: 0.12, peak: 0.35 });
+    arp(c, o, [76, 79, 84, 88], { step: 0.09, dur: 0.35, peak: 0.22, type: 'sine' });
+    for (let i = 0; i < 5; i++) tone(c, o, { t: 0.3 + i * 0.08, f: 700 + i * 220, f2: 1400 + i * 300, dur: 0.07, peak: 0.1, pan: (i - 2) * 0.3 });
+  }],
+  powerup_eel: [0.9, (c, o) => {
+    for (let i = 0; i < 8; i++) noise(c, o, { t: i * 0.05 + rand() * 0.03, dur: 0.05, peak: 0.45, type: 'bandpass', f: 1500 + rand() * 4000, q: 4, a: 0.001 });
+    tone(c, o, { f: 120, dur: 0.7, peak: 0.25, type: 'sawtooth', lp: 1800 });
+    tone(c, o, { f: 2400, f2: 300, dur: 0.5, peak: 0.12, type: 'square', lp: 5000 });
+  }],
+  powerup_puffer: [0.8, (c, o) => {
+    noise(c, o, { dur: 0.35, peak: 0.45, type: 'lowpass', f: 300, f2: 2400, q: 2, a: 0.25 });
+    tone(c, o, { f: 180, f2: 420, dur: 0.3, a: 0.2, peak: 0.3, type: 'triangle' });
+    noise(c, o, { t: 0.33, dur: 0.4, peak: 0.6, type: 'lowpass', f: 2000, f2: 120, q: 3, a: 0.002 });
+    tone(c, o, { t: 0.33, f: 140, f2: 50, dur: 0.4, peak: 0.45 });
+  }],
+  powerup_seastar: [0.9, (c, o) => {
+    [88, 91, 95, 100, 103].forEach((m, i) => bell(c, o, { t: i * 0.05, f: mtof(m), dur: 0.5, peak: 0.14, pan: (i - 2) * 0.35 }));
+    tone(c, o, { f: 300, f2: 900, dur: 0.25, peak: 0.25, type: 'triangle' });
+    noise(c, o, { dur: 0.6, peak: 0.08, type: 'highpass', f: 7000, a: 0.05 });
+  }],
   ambience_reef: [8, ambience],
   score_tally: [0.05, (c, o) => tone(c, o, { f: 1800, dur: 0.035, a: 0.001, peak: 0.4, type: 'square', lp: 4000 })],
   star_award: [0.6, (c, o) => bell(c, o, { f: mtof(84), dur: 0.55, peak: 0.4 })],

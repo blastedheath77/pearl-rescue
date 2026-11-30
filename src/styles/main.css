@@ -330,7 +330,32 @@ body.framed { --safe-top: 52px; --safe-bottom: 26px; }
 .segmented button { border: 0; background: transparent; color: var(--ink); padding: 10px 18px; border-radius: 999px; font-size: 15px; font-weight: 800; cursor: pointer; transition: background 0.2s; }
 .segmented button.on { background: var(--teal); color: var(--deep); }
 
-.level-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px 12px; width: 100%; max-width: 340px; }
+.level-grid { display: flex; flex-direction: column; gap: 18px; width: 100%; max-width: 360px; overflow-x: hidden; overflow-y: auto; padding-bottom: 8px; }
+.zone-block h3 { display: flex; align-items: baseline; justify-content: space-between; margin: 0 4px 10px; font-size: 18px; font-weight: 900; }
+.zone-block h3 small { font-size: 12px; font-weight: 700; color: var(--muted); }
+.zone-kelp h3 { color: #9be6b4; }
+.level-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; padding: 5px 5px 0 0; }
+.level-row .lvl { font-size: 19px; }
+.endless-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 16px 18px;
+  border: 1px solid rgba(160, 215, 255, 0.45);
+  border-radius: 20px;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+  background: linear-gradient(120deg, rgba(40, 80, 160, 0.55), rgba(20, 40, 90, 0.6));
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
+  transition: transform 0.15s var(--ease-back);
+}
+.endless-tile:active { transform: scale(0.97); }
+.endless-tile .t { display: flex; align-items: center; gap: 8px; font-size: 19px; font-weight: 900; }
+.endless-tile .t svg { width: 18px; height: 18px; }
+.endless-tile .d { font-size: 13px; font-weight: 700; color: var(--muted); }
+.endless-tile.locked { opacity: 0.5; background: rgba(255, 255, 255, 0.06); border-color: var(--line); }
 .lvl {
   aspect-ratio: 1;
   position: relative;
@@ -352,6 +377,10 @@ body.framed { --safe-top: 52px; --safe-bottom: 26px; }
 .lvl .s b { color: var(--gold); font-weight: 900; }
 .lvl.locked { opacity: 0.38; background: rgba(255, 255, 255, 0.06); }
 .lvl.locked svg { width: 20px; height: 20px; }
+.lvl .cr { position: absolute; top: -4px; right: -4px; width: 26px; height: 26px; border-radius: 50%; background: rgba(6, 26, 51, 0.7); box-shadow: inset 0 0 0 1.5px rgba(200, 250, 255, 0.45); padding: 3px; }
+.lvl .cr svg { display: block; width: 100%; height: 100%; }
+.lvl .cr.missing svg { filter: brightness(0) invert(1); opacity: 0.35; }
+.lvl.locked .cr { opacity: 1; }
 .lvl.current { box-shadow: inset 0 0 0 2.5px var(--gold), 0 0 18px rgba(255, 200, 87, 0.5); }
 
 /* ---- How to play ---------------------------------------------------------- */
@@ -379,6 +408,10 @@ body.framed { --safe-top: 52px; --safe-bottom: 26px; }
   text-align: center;
 }
 .how-art { width: 100%; max-width: 300px; padding: 18px; border-radius: 28px; background: var(--glass); border: 1px solid var(--line); }
+.how-creatures { display: flex; justify-content: center; align-items: center; gap: 10px; aspect-ratio: 220 / 120; box-sizing: border-box; }
+.how-creatures span { flex: 0 1 30%; aspect-ratio: 1; border-radius: 50%; padding: 6px; background: radial-gradient(circle at 32% 28%, rgba(255, 255, 255, 0.35), rgba(150, 215, 245, 0.12) 60%, rgba(200, 240, 255, 0.3)); box-shadow: inset 0 0 0 2px rgba(225, 250, 255, 0.6); }
+.how-creatures span:nth-child(2) { flex-basis: 36%; }
+.how-creatures svg { display: block; width: 100%; height: 100%; }
 .how-card h3 { margin: 26px 0 8px; font-size: 26px; font-weight: 900; }
 .how-card p { margin: 0; color: var(--muted); font-size: 16px; line-height: 1.5; font-weight: 600; }
 .how-card p b { color: var(--ink); }
@@ -477,6 +510,43 @@ input[type='range']::-moz-range-thumb { width: 26px; height: 26px; border: 0; bo
 .coral { position: absolute; bottom: -6px; width: 74px; height: 46px; z-index: 2; pointer-events: none; filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.3)); }
 .coral.left { left: -14px; }
 .coral.right { right: -14px; }
+
+.zone-banner {
+  position: absolute;
+  z-index: 3;
+  top: 18%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 88%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 12px 20px;
+  border-radius: 18px;
+  background: rgba(4, 18, 38, 0.72);
+  border: 1px solid var(--line);
+  text-align: center;
+  pointer-events: none;
+}
+.zone-banner[hidden] { display: none; }
+.zone-banner.show { animation: banner-in 0.5s var(--ease-out); }
+.zone-banner b { font-size: 22px; font-weight: 900; }
+.zone-banner span { font-size: 13px; font-weight: 800; color: var(--muted); letter-spacing: 0.06em; text-transform: uppercase; }
+.zone-banner small { margin-top: 4px; font-size: 14px; font-weight: 700; color: var(--gold); }
+@keyframes banner-in { from { opacity: 0; transform: translate(-50%, -12px); } }
+
+/* Zone looks: the backdrop shifts as you go deeper. */
+#app.zone-kelp { background: linear-gradient(180deg, #0a2a2f 0%, #0d4a3f 50%, #18684e 85%, #2a7a4c 100%); }
+#app.zone-kelp .kelp { opacity: 1; height: 92%; }
+#app.zone-tide { background: linear-gradient(180deg, #050d24 0%, #0b1f4a 50%, #123a6e 85%, #1a4f8a 100%); }
+
+.blob-pill.tide .mini-blob { background: none; border-radius: 0; width: auto; height: auto; }
+.blob-pill.tide .mini-blob::before { content: '🌊'; position: static; width: auto; height: auto; background: none; font-size: 18px; }
+.blob-pill.tide .mini-blob::after { display: none; }
+.blob-pill.soon { border-color: #9fd8ff; animation: tide-soon 0.9s ease-in-out infinite alternate; }
+@keyframes tide-soon { to { box-shadow: 0 0 16px rgba(159, 216, 255, 0.8); } }
 
 .countdown {
   position: absolute;
@@ -602,6 +672,38 @@ input[type='range']::-moz-range-thumb { width: 26px; height: 26px; border: 0; bo
 .card h2 { margin: 0 0 6px; font-size: 30px; font-weight: 900; }
 .card p { margin: 0 0 20px; color: var(--muted); font-weight: 700; font-variant-numeric: tabular-nums; }
 .card p:empty { display: none; }
+.ov-creature { display: flex; align-items: center; gap: 12px; margin: -8px 0 18px; padding: 8px 14px 8px 8px; border-radius: 16px; background: rgba(255, 255, 255, 0.08); text-align: left; font-size: 14px; font-weight: 800; color: var(--ink); }
+.ov-creature[hidden] { display: none; }
+.ov-creature .pic { flex: none; width: 48px; height: 48px; }
+.ov-creature .pic svg { display: block; width: 100%; height: 100%; }
+.ov-creature.trapped .pic svg { filter: grayscale(0.7) brightness(0.8); }
+.ov-creature.saved .pic { animation: creature-cheer 0.9s var(--ease-back) 2 alternate; }
+@keyframes creature-cheer { from { transform: translateY(0) rotate(0); } to { transform: translateY(-6px) rotate(-8deg); } }
+
+/* Rescued creatures in the menu aquarium (src/render/fish.js). */
+.critter { position: absolute; left: 0; top: 0; will-change: transform; }
+.critter .inner { width: 100%; height: 100%; }
+.critter svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.critter .flip { width: 100%; height: 100%; }
+.critter .flip.right { transform: scaleX(-1); }
+.critter.jellyfish .inner { animation: jelly-pulse 1.8s ease-in-out infinite; transform-origin: 50% 30%; }
+.critter.jellyfish .tentacles { transform-box: fill-box; transform-origin: 50% 0%; animation: jelly-trail 1.8s ease-in-out infinite; }
+@keyframes jelly-pulse { 0%, 100% { transform: scale(1, 1); } 40% { transform: scale(1.12, 0.86); } }
+@keyframes jelly-trail { 0%, 100% { transform: scaleY(1) skewX(0); } 40% { transform: scaleY(0.82) skewX(4deg); } }
+.critter.crab .inner { animation: crab-step 0.32s ease-in-out infinite alternate; }
+.critter.crab .claw-l, .critter.crab .claw-r { transform-box: fill-box; transform-origin: 50% 100%; animation: crab-snap 0.9s ease-in-out infinite alternate; }
+@keyframes crab-step { from { transform: translateY(0) rotate(-2deg); } to { transform: translateY(-2px) rotate(2deg); } }
+@keyframes crab-snap { from { transform: rotate(-8deg); } to { transform: rotate(10deg); } }
+.critter.seahorse .inner { animation: seahorse-bob 2.6s ease-in-out infinite; }
+.critter.seahorse .fin { transform-box: fill-box; transform-origin: 0% 50%; animation: fish-fin 0.25s linear infinite alternate; }
+@keyframes seahorse-bob { 0%, 100% { transform: translateY(-8px) rotate(-4deg); } 50% { transform: translateY(8px) rotate(4deg); } }
+.critter.turtle .inner { animation: fish-bob 4s ease-in-out infinite; }
+.critter.turtle .flipper-front { transform-box: fill-box; transform-origin: 100% 0%; animation: turtle-paddle 1.6s ease-in-out infinite alternate; }
+.critter.turtle .flipper-back { transform-box: fill-box; transform-origin: 0% 0%; animation: turtle-paddle 1.6s ease-in-out infinite alternate-reverse; }
+@keyframes turtle-paddle { from { transform: rotate(-18deg); } to { transform: rotate(16deg); } }
+.critter.octopus .arms { transform-box: fill-box; transform-origin: 50% 0%; animation: octo-arms 1.4s ease-in-out infinite; }
+@keyframes octo-arms { 0%, 100% { transform: scale(1, 1); } 30% { transform: scale(0.75, 1.15); } }
+.reduced-motion .critter .inner, .reduced-motion .critter .flip * { animation: none !important; }
 .buttons { display: flex; flex-direction: column; gap: 10px; align-items: center; }
 .buttons .btn { min-width: 200px; }
 

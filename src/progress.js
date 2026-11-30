@@ -42,3 +42,42 @@ export function saveStars(level, stars) {
   write({ ...data, stars: all });
   return all;
 }
+
+// Rising Tide (endless) opens once level 10 is cleared. Older saves that had
+// got past level 10 (when there were 20 levels) count as having cleared it.
+export function loadEndlessUnlocked() {
+  const d = read();
+  return d.endless === true || (Number.isInteger(d.unlocked) && d.unlocked > MAX_LEVEL);
+}
+
+export function saveEndlessUnlocked() {
+  write({ ...read(), endless: true });
+}
+
+export function loadEndlessBest() {
+  const n = read().endlessBest;
+  return Number.isFinite(n) ? n : 0;
+}
+
+// Returns true if this is a new best.
+export function saveEndlessBest(score) {
+  const best = loadEndlessBest();
+  if (score <= best) return false;
+  write({ ...read(), endlessBest: score });
+  return true;
+}
+
+// Sea creatures rescued from levels: { [level]: species }. Rising Tide
+// creatures are bonus points only and aren't kept.
+export function loadRescued() {
+  const r = read().rescued;
+  return r && typeof r === 'object' ? r : {};
+}
+
+// Returns the updated map.
+export function saveRescued(level, species) {
+  const data = read();
+  const all = { ...(data.rescued ?? {}), [level]: species };
+  write({ ...data, rescued: all });
+  return all;
+}

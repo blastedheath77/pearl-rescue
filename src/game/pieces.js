@@ -1,8 +1,9 @@
 // Pearl pairs: shape, rotation with wall kicks, and locking into the board.
 //
 // A pair is { x, y, rot, colors: [a, b] }. (x, y) is the bottom-left anchor.
-// Power-up pieces carry `special`: 'bomb' is a single pearl; 'rainbow' is a normal
-// pair whose two halves are both Rainbow Pearls (wildcards).
+// Power-up pieces carry `special`: the single pieces (bomb, eel, puffer, seastar)
+// are one cell that goes off where it lands; 'rainbow' is a normal pair whose two
+// halves are both Rainbow Pearls (wildcards).
 // Rotation states (A = colors[0], B = colors[1]):
 //   rot 0:  A B        rot 1:  A        rot 2:  B A        rot 3:  B
 //                              B                                   A
@@ -32,12 +33,16 @@ export function createPair(colors) {
   return { x: SPAWN_X, y: SPAWN_Y, rot: 0, colors };
 }
 
+// Power-ups that fall as one cell and go off where they land.
+export const SINGLE_SPECIALS = new Set(['bomb', 'eel', 'puffer', 'seastar']);
+export const isSingle = (p) => SINGLE_SPECIALS.has(p.special);
+
 export function createSpecial(kind) {
   return { x: SPAWN_X, y: SPAWN_Y, rot: 0, colors: [-1, -1], special: kind };
 }
 
 export function pairCells(p) {
-  if (p.special === 'bomb') return [{ x: p.x, y: p.y, color: -1, special: 'bomb' }];
+  if (isSingle(p)) return [{ x: p.x, y: p.y, color: -1, special: p.special }];
   const [oa, ob] = OFFSETS[p.rot];
   const extra = p.special ? { special: p.special } : {};
   return [
@@ -56,7 +61,7 @@ export function shifted(p, dx, dy) {
 
 // dir: +1 clockwise, -1 anticlockwise. Returns the rotated pair or null.
 export function tryRotate(board, p, dir) {
-  if (p.special === 'bomb') return null; // a single pearl has nothing to rotate
+  if (isSingle(p)) return null; // a single piece has nothing to rotate
   const rot = (p.rot + dir + 4) % 4;
   for (const [kx, ky] of KICKS) {
     const q = { ...p, rot, x: p.x + kx, y: p.y + ky };

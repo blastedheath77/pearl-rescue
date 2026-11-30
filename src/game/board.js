@@ -2,8 +2,10 @@
 //
 // A cell is null (empty) or an object:
 //   { kind: 'pearl' | 'blob', color: 0 | 1 | 2, link: null | 'L' | 'R' | 'U' | 'D' }
+//   { kind: 'creature', species }   a sea creature trapped in a bubble
 // `link` points from a pearl half to its joined partner. A pearl with no link
-// is a "loose pearl". Blobs never have a link and never fall.
+// is a "loose pearl". Blobs and creatures never have a link and never fall.
+// Creatures have no colour, so they never match; a clear next to one frees it.
 
 export const COLS = 8;
 export const ROWS = 16;
@@ -122,6 +124,35 @@ export class Board {
     return out;
   }
 
+  // Occupied cells in one column (Lightning Eel).
+  cellsInColumn(x) {
+    const out = [];
+    for (let y = 0; y < this.rows; y++) if (this.get(x, y)) out.push({ x, y });
+    return out;
+  }
+
+  // Trapped creatures directly touching (up, down, left, right) any of the cells.
+  creaturesTouching(list) {
+    const seen = new Set();
+    const out = [];
+    for (const { x, y } of list) {
+      for (const [nx, ny] of [[x, y], [x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]]) {
+        const k = ny * this.cols + nx;
+        if (this.get(nx, ny)?.kind === 'creature' && !seen.has(k)) {
+          seen.add(k);
+          out.push({ x: nx, y: ny });
+        }
+      }
+    }
+    return out;
+  }
+
+  countCreatures() {
+    let n = 0;
+    for (const row of this.cells) for (const c of row) if (c && c.kind === 'creature') n++;
+    return n;
+  }
+
   // Occupied cells in one row (Current Sweep).
   cellsInRow(y) {
     const out = [];
@@ -137,7 +168,7 @@ export class Board {
       const c = this.get(x, y);
       if (!c) continue;
       if (c.kind === 'blob') blobs++;
-      else pearls++;
+      else if (c.kind === 'pearl') pearls++;
       if (c.link) {
         const [dx, dy] = DIRS[c.link];
         const partner = this.get(x + dx, y + dy);
@@ -179,12 +210,17 @@ export class Board {
 
   // Build a board from rows of text, for tests.
   //   .  empty      r g b  blobs (colour 0,1,2)     R G B  loose pearls
+  //   c  a trapped creature (a crab)
   // Joined pairs are not expressible here; use set() for those.
   static fromStrings(lines) {
     const b = new Board(lines[0].length, lines.length);
     const code = { r: 0, g: 1, b: 2 };
     lines.forEach((line, y) => {
       [...line].forEach((ch, x) => {
+        if (ch === 'c') {
+          b.cells[y][x] = { kind: 'creature', species: 'crab' };
+          return;
+        }
         const lower = ch.toLowerCase();
         if (!(lower in code)) return;
         b.cells[y][x] = { kind: ch === lower ? 'blob' : 'pearl', color: code[lower], link: null };

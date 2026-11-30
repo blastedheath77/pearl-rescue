@@ -5,9 +5,12 @@
 // match the sound slot IDs in the PRD where they map one-to-one.
 
 import {
-  createPair, createSpecial, randomColors, fits, shifted, tryRotate, dropPosition, lockPair,
+  createPair, createSpecial, randomColors, fits, shifted, tryRotate, dropPosition, lockPair, isSingle, SINGLE_SPECIALS,
 } from './pieces.js';
-import { generateLevel, tickInterval, SPEEDS } from './levels.js';
+import {
+  generateLevel, generateEndlessStart, fillBottomRow, tideEvery, tideCrustChance, tickInterval, SPEEDS,
+  CREATURE_ORDER, TIDE_CREATURE_CHANCE,
+} from './levels.js';
 import { DangerTracker } from './danger.js';
 
 export const LOCK_DELAY_MS = 400;
@@ -18,24 +21,35 @@ export const FALL_STEP_MS = 70;
 
 export const POINTS_PER_BLOB = 100;
 export const POINTS_PER_PEARL = 10;
+export const POINTS_PER_CRACK = 50; // cracking a crusted blob's shell (times chain and speed)
+export const POINTS_PER_CREATURE = 500; // freeing a trapped creature (times speed)
 export const LEVEL_CLEAR_BONUS = 500;
 
 // Power-ups: the charge meter fills as you clear. Each blob adds one segment and
 // a pearls-only line clear adds one; full after 4. (The PRD said 6 blobs; Andreas
 // asked for power-ups to come round more often.)
 export const CHARGE_FULL = 4;
-export const POWERUPS = ['bomb', 'rainbow', 'sweep'];
+export const POWERUPS = ['bomb', 'rainbow', 'sweep', 'eel', 'puffer', 'seastar'];
+export const SEASTAR_RADIUS = 2; // Sea Star: 5x5 area
 
 export class Game {
-  constructor({ level = 1, speed = 'medium', rng = Math.random, emit = () => {}, board = null } = {}) {
-    this.level = level;
+  // mode: 'level' (clear every blob to win) or 'endless' (Rising Tide: no win;
+  // a new row of oil rises from the bottom every few pairs).
+  constructor({ level = 1, mode = 'level', speed = 'medium', rng = Math.random, emit = () => {}, board = null } = {}) {
+    this.mode = mode;
+    this.level = mode === 'endless' ? null : level;
     this.speed = speed;
     this.rng = rng;
     this.emit = emit;
-    this.board = board ?? generateLevel(level, rng);
+    this.board = board ?? (mode === 'endless' ? generateEndlessStart(rng) : generateLevel(level, rng));
+    this.tides = 0; // Rising Tide: rows risen so far
+    this.pairsSinceTide = 0;
+    this.powerClear = false; // the current clear came from a power-up (smashes crusts outright)
     this.score = 0;
     this.pairsPlaced = 0;
     this.blobsLeft = this.board.countBlobs();
+    this.trapped = this.trappedSpecies(); // species still trapped in the tank
+    this.rescued = []; // species freed this game, in order
     this.state = 'falling'; // falling | clearing | settling | won | lost
     this.next = randomColors(rng);
     this.active = null;
@@ -52,7 +66,7 @@ export class Game {
     this.danger = new DangerTracker();
     this.charge = 0; // blobs towards the next power-up
     this.held = null; // power-up waiting in the button: one of POWERUPS
-    this.queuedSpecial = null; // 'bomb' | 'rainbow' replaces the next pair
+    this.queuedSpecial = null; // a power-up piece that replaces the next pair
     this.suspended = null; // falling pair parked while Current Sweep resolves
     this.spawn();
   }
@@ -63,6 +77,15 @@ export class Game {
 
   get inDanger() {
     return this.danger.inDanger;
+  }
+
+  get endless() {
+    return this.mode === 'endless';
+  }
+
+  // Rising Tide: pairs left before the next row of oil rises.
+  get tideIn() {
+    return Math.max(0, tideEvery(this.tides) - this.pairsSinceTide);
   }
 
   get tickMs() {
@@ -119,11 +142,12 @@ export class Game {
   usePowerUp() {
     if (!this.playing || !this.held) return false;
     const kind = this.held;
-    if ((kind === 'bomb' || kind === 'rainbow') && this.queuedSpecial) return false;
+    const piece = kind === 'rainbow' || SINGLE_SPECIALS.has(kind);
+    if (piece && this.queuedSpecial) return false;
     this.held = null;
     this.emit('powerup_used', { kind });
 
-    if (kind === 'bomb' || kind === 'rainbow') {
+    if (piece) {
       this.queuedSpecial = kind; // shown in the next-pair preview
     } else if (kind === 'sweep') {
       this.startSweep();
@@ -143,6 +167,7 @@ export class Game {
     this.beginMove();
     this.chain = 1;
     this.clearing = row;
+    this.powerClear = true;
     this.state = 'clearing';
     this.timer = 0;
   }
@@ -213,16 +238,17 @@ export class Game {
     const pair = this.active;
     this.active = null;
     this.pairsPlaced++;
+    this.pairsSinceTide++;
     this.beginMove();
 
-    // Bubble Bomb: never sits in the tank; it bursts a 3x3 area where it lands.
-    if (pair.special === 'bomb') {
+    // Single power-up pieces never sit in the tank; they go off where they land.
+    if (isSingle(pair)) {
       if (pair.y < 0) return this.lose();
-      const cells = this.board.cellsAround(pair.x, pair.y, 1);
-      this.emit('powerup_bomb', { x: pair.x, y: pair.y });
+      const cells = this.powerArea(pair.special, pair.x, pair.y);
       if (cells.length === 0) return this.finishMove();
       this.chain = 1;
       this.clearing = cells;
+      this.powerClear = true;
       this.state = 'clearing';
       this.timer = 0;
       return;
@@ -235,6 +261,60 @@ export class Game {
     this.emit('pearl_land', { pair });
     if (pair.special === 'rainbow') this.emit('powerup_rainbow', { x: pair.x, y: pair.y });
     this.resolve();
+  }
+
+  // The cells a single power-up clears where it lands at (x, y), and its event.
+  //   Bubble Bomb:    3x3 around it
+  //   Lightning Eel:  its whole column
+  //   Pufferfish:     its row and column
+  //   Sea Star:       every piece of one colour in the 5x5 around it: the colour
+  //                   it lands on, or (on the floor, a Rainbow Pearl or a
+  //                   creature) the most common colour there. Creatures in the
+  //                   area are freed too.
+  powerArea(kind, x, y) {
+    const b = this.board;
+    if (kind === 'bomb') {
+      this.emit('powerup_bomb', { x, y });
+      return b.cellsAround(x, y, 1);
+    }
+    if (kind === 'eel') {
+      this.emit('powerup_eel', { x, y });
+      return b.cellsInColumn(x);
+    }
+    if (kind === 'puffer') {
+      this.emit('powerup_puffer', { x, y });
+      const cross = [...b.cellsInRow(y), ...b.cellsInColumn(x)];
+      return cross.filter((p, i) => cross.findIndex((q) => q.x === p.x && q.y === p.y) === i);
+    }
+    if (kind === 'seastar') {
+      const area = b.cellsAround(x, y, SEASTAR_RADIUS);
+      const color = this.seastarColor(x, y, area);
+      const cells = area.filter((p) => {
+        const c = b.get(p.x, p.y);
+        return c.kind === 'creature' || c.wild || (color !== null && c.color === color);
+      });
+      this.emit('powerup_seastar', { x, y, color });
+      return color === null ? cells.filter((p) => b.get(p.x, p.y).kind === 'creature') : cells;
+    }
+    return [];
+  }
+
+  seastarColor(x, y, area) {
+    const below = this.board.get(x, y + 1);
+    if (below && below.kind !== 'creature' && !below.wild) return below.color;
+    const counts = [0, 0, 0];
+    for (const p of area) {
+      const c = this.board.get(p.x, p.y);
+      if (c.kind !== 'creature' && !c.wild) counts[c.color]++;
+    }
+    const most = Math.max(...counts);
+    return most === 0 ? null : counts.indexOf(most);
+  }
+
+  trappedSpecies() {
+    const out = [];
+    for (const row of this.board.cells) for (const c of row) if (c?.kind === 'creature') out.push(c.species);
+    return out;
   }
 
   beginMove() {
@@ -252,6 +332,7 @@ export class Game {
     }
     this.chain++;
     this.clearing = matches;
+    this.powerClear = false;
     this.state = 'clearing';
     this.timer = 0;
   }
@@ -260,19 +341,47 @@ export class Game {
     this.timer += dt;
     if (this.timer < CLEAR_ANIM_MS) return;
 
-    const cells = this.clearing.map(({ x, y }) => ({ x, y, ...this.board.get(x, y) }));
-    const { blobs, pearls } = this.board.clear(this.clearing);
+    // Crusted blobs caught in a match lose their shell but stay (a power-up
+    // smashes them outright). Trapped creatures touching the clear (or inside a
+    // power-up's area) are freed. Everything else is cleared.
+    const crack = [];
+    const remove = [];
+    for (const p of this.clearing) {
+      const c = this.board.get(p.x, p.y);
+      if (!c || c.kind === 'creature') continue;
+      if (c.kind === 'blob' && c.crust && !this.powerClear) crack.push(p);
+      else remove.push(p);
+    }
+    const snapshot = (list) => list.map(({ x, y }) => ({ x, y, ...this.board.get(x, y) }));
+    const freed = snapshot(this.board.creaturesTouching(this.clearing));
+    for (const f of freed) this.board.set(f.x, f.y, null);
+    const cracked = snapshot(crack);
+    for (const p of crack) this.board.get(p.x, p.y).crust = false;
+    const cells = snapshot(remove);
+    const { blobs, pearls } = this.board.clear(remove);
+
     const mult = SPEEDS[this.speed].scoreMult;
-    const points = blobs * POINTS_PER_BLOB * this.chain * mult + pearls * POINTS_PER_PEARL;
+    const crackPoints = cracked.length * POINTS_PER_CRACK * this.chain * mult;
+    const creaturePoints = POINTS_PER_CREATURE * mult;
+    const points = blobs * POINTS_PER_BLOB * this.chain * mult + pearls * POINTS_PER_PEARL + crackPoints
+      + freed.length * creaturePoints;
     this.score += points;
     this.blobsLeft -= blobs;
     this.moveBlobs += blobs;
     this.clearing = [];
+    this.powerClear = false;
     this.charge = Math.min(CHARGE_FULL, this.charge + blobs + (blobs === 0 ? 1 : 0));
 
-    const info = { cells, blobs, pearls, chain: this.chain, points };
+    const info = { cells, blobs, pearls, cracks: cracked.length, chain: this.chain, points };
+    for (const f of freed) {
+      const i = this.trapped.indexOf(f.species);
+      if (i >= 0) this.trapped.splice(i, 1);
+      this.rescued.push(f.species);
+      this.emit('creature_freed', { x: f.x, y: f.y, species: f.species, points: creaturePoints });
+    }
+    if (cracked.length) this.emit('blob_crack', { cells: cracked, chain: this.chain, points: crackPoints });
     if (blobs > 0) this.emit('blob_clear', info);
-    else this.emit('match_clear', info);
+    else if (cells.length) this.emit('match_clear', info);
     if (this.chain >= 2) this.emit('chain_combo', info);
     this.checkAward();
 
@@ -309,7 +418,11 @@ export class Game {
     if (this.moveBlobs >= 5) this.emit('callout_amazing', { blobs: this.moveBlobs });
     else if (this.moveBlobs >= 3) this.emit('callout_great', { blobs: this.moveBlobs });
 
-    if (this.blobsLeft <= 0) {
+    if (this.endless && this.pairsSinceTide >= tideEvery(this.tides)) {
+      if (!this.riseTide()) return;
+    }
+
+    if (!this.endless && this.blobsLeft <= 0) {
       this.score += LEVEL_CLEAR_BONUS;
       this.state = 'won';
       this.emit('level_complete', { score: this.score });
@@ -326,6 +439,27 @@ export class Game {
       return;
     }
     this.spawn();
+  }
+
+  // Rising Tide: push everything up a row and add a new row of oil at the
+  // bottom. If anything was already in the top row, the tank overflows.
+  riseTide() {
+    if (this.board.highestRow() === 0) {
+      this.lose();
+      return false;
+    }
+    // Now and then a creature is trapped in the new row (bonus points if freed).
+    const creature = this.board.countCreatures() === 0 && this.rng() < TIDE_CREATURE_CHANCE
+      ? CREATURE_ORDER[Math.floor(this.rng() * CREATURE_ORDER.length)] : null;
+    fillBottomRow(this.board, this.rng, tideCrustChance(this.tides), true, creature);
+    if (this.suspended) this.suspended = { ...this.suspended, y: this.suspended.y - 1 };
+    this.tides++;
+    this.pairsSinceTide = 0;
+    this.blobsLeft = this.board.countBlobs();
+    this.trapped = this.trappedSpecies();
+    this.emit('tide_rises', { tides: this.tides });
+    this.checkDanger();
+    return true;
   }
 
   lose() {
