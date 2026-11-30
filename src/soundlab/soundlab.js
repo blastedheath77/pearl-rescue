@@ -25,7 +25,7 @@ import { createFolderSync } from './folderSync.js';
 window.name = LAB_TAB;
 
 const $ = (id) => document.getElementById(id);
-const GROUPS = ['Music', 'Stings', 'UI', 'Gameplay', 'Power-ups', 'Extras'];
+const GROUPS = manifest.groups; // category order, from the manifest
 const ACCEPTED_EXT = ['wav', 'mp3', 'ogg', 'oga', 'm4a', 'mp4', 'aac', 'flac'];
 
 const audio = new AudioManager(manifest);
@@ -35,7 +35,16 @@ let placeholders = {};
 // Per-slot view state: { source, buffer, header, record, analysis }
 const state = new Map();
 const cards = new Map();
-let filter = 'all';
+let category = 'all'; // 'all' or a group name
+let status = 'any'; // 'any' | 'student' | 'placeholder' | 'unfilled'
+
+// Status filters: which slots each one shows.
+const STATUS_FILTERS = [
+  { value: 'any', label: 'Any status', test: () => true },
+  { value: 'student', label: 'Your files', test: (st) => st.source === 'student' },
+  { value: 'placeholder', label: 'Placeholders', test: (st) => st.source === 'placeholder' || st.source === 'error' },
+  { value: 'unfilled', label: 'Still to fill', test: (st) => st.source !== 'student' },
+];
 let folderSync = null; // project folder sync (Edge / Chrome), set up at boot
 
 if (import.meta.env.DEV) Object.assign(window, { __audio: audio, __adaptive: adaptive, __state: state });
@@ -180,35 +189,54 @@ function renderCard(id) {
       <span class="drop-label">${st.source === 'student' ? 'Drop a new file to replace, or click to browse' : 'Drop audio here or click to browse<br><small>WAV, MP3, OGG, M4A, FLAC</small>'}</span>
       <i class="playhead"></i>
     </div>
-    <div class="file-info">${info}</div>
     ${warnings ? `<ul class="warnings">${warnings}</ul>` : ''}
     <div class="controls">
       <label for="${id}-vol">Volume</label>
       <div class="val"><input type="range" id="${id}-vol" min="-24" max="6" step="0.5" value="${s.volumeDb}" data-k="volumeDb" /><output>${fmtDb(s.volumeDb)}</output></div>
-      <label for="${id}-pitch">Random pitch</label>
-      <div class="val"><input type="range" id="${id}-pitch" min="0" max="200" step="5" value="${s.pitchRandomCents}" data-k="pitchRandomCents" /><output>±${s.pitchRandomCents} c</output></div>
-      <span></span>
-      <div class="pair">
-        <label><input type="checkbox" data-k="loop" ${s.loop ? 'checked' : ''} /> Loop</label>
-        <label>Cooldown <input type="number" min="0" max="2000" step="5" value="${s.cooldownMs}" data-k="cooldownMs" /> ms</label>
-        <label>Voices <input type="number" min="1" max="16" step="1" value="${s.maxVoices}" data-k="maxVoices" /></label>
-      </div>
     </div>
     <div class="slot-actions">
       <button type="button" class="btn small play" ${st.buffer ? '' : 'disabled'}>▶ Play</button>
       <button type="button" class="btn small" data-act="replace">${st.source === 'student' ? 'Replace' : 'Choose file'}</button>
       <button type="button" class="btn small" data-act="clear" ${st.source === 'empty' ? 'disabled' : ''}>Clear</button>
       <button type="button" class="btn small" data-act="reset" ${st.source === 'placeholder' ? 'disabled' : ''}>Reset to placeholder</button>
-      <span class="spacer"></span>
+    </div>
+    <details class="advanced"${openAdvanced.has(id) ? ' open' : ''}>
+      <summary>File details and advanced settings <span class="changed" ${advancedChanged(id) ? '' : 'hidden'}>· changed</span></summary>
+      <div class="file-info">${info}</div>
+      <div class="controls">
+        <label for="${id}-pitch">Random pitch</label>
+        <div class="val"><input type="range" id="${id}-pitch" min="0" max="200" step="5" value="${s.pitchRandomCents}" data-k="pitchRandomCents" /><output>±${s.pitchRandomCents} c</output></div>
+        <span></span>
+        <div class="pair">
+          <label><input type="checkbox" data-k="loop" ${s.loop ? 'checked' : ''} /> Loop</label>
+          <label>Cooldown <input type="number" min="0" max="2000" step="5" value="${s.cooldownMs}" data-k="cooldownMs" /> ms</label>
+          <label>Voices <input type="number" min="1" max="16" step="1" value="${s.maxVoices}" data-k="maxVoices" /></label>
+        </div>
+      </div>
       <button type="button" class="link" data-act="defaults" title="Put volume, pitch, loop, cooldown and voices back to the defaults">Default settings</button>
-    </div>`;
+    </details>`;
 
   bindCard(id, card);
   requestAnimationFrame(() => drawWave(id));
   applyFilter();
 }
 
+// Which cards have their advanced section open (kept when a card re-renders).
+const openAdvanced = new Set();
+
+// True if any hidden setting differs from the slot's default, so the closed
+// section can say so instead of hiding a surprise.
+function advancedChanged(id) {
+  const slot = audio.slots.get(id);
+  const s = slot.settings;
+  const d = slot.def.defaults;
+  return s.pitchRandomCents !== d.pitchRandomCents || s.loop !== d.loop || s.cooldownMs !== d.cooldownMs || s.maxVoices !== d.maxVoices;
+}
+
 function bindCard(id, card) {
+  const adv = card.querySelector('.advanced');
+  adv.addEventListener('toggle', () => (adv.open ? openAdvanced.add(id) : openAdvanced.delete(id)));
+
   const drop = card.querySelector('.drop');
   drop.addEventListener('click', () => pickFile(id));
   drop.addEventListener('keydown', (e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), pickFile(id)));
@@ -236,6 +264,7 @@ function bindCard(id, card) {
       if (id === 'music_game_tension') adaptive.refreshTensionVolume();
       const out = input.parentElement.querySelector('output');
       if (out) out.textContent = k === 'volumeDb' ? fmtDb(v) : `±${v} c`;
+      card.querySelector('.advanced .changed').hidden = !advancedChanged(id);
       queueSettingsSave(id);
     });
   });
@@ -601,6 +630,7 @@ $('resetAllBtn').addEventListener('click', async () => {
 // ---- Summary, filter ----------------------------------------------------------------------
 
 function refreshSummary() {
+  paintStatusCounts();
   const core = manifest.slots.filter((s) => s.tier === 'core');
   const filled = core.filter((s) => state.get(s.id)?.source === 'student').length;
   $('coreText').textContent = `${filled} / ${core.length} Core slots filled`;
@@ -617,24 +647,65 @@ function applyFilter() {
   for (const [id, card] of cards) {
     const def = audio.slots.get(id).def;
     const st = state.get(id);
-    const show = filter === 'all' || (filter === 'core' && def.tier === 'core') || (filter === 'empty' && st.source !== 'student');
+    const show = (category === 'all' || def.group === category) && STATUS_FILTERS.find((f) => f.value === status).test(st);
     card.classList.toggle('hidden', !show);
   }
   document.querySelectorAll('.group').forEach((g) => {
     g.classList.toggle('hidden', !g.querySelector('.slot:not(.hidden)'));
   });
+  $('noMatches').hidden = !!document.querySelector('.slot:not(.hidden)');
 }
 
-document.querySelectorAll('[data-filter]').forEach((b) =>
-  b.addEventListener('click', () => {
-    filter = b.dataset.filter;
-    document.querySelectorAll('[data-filter]').forEach((o) => {
-      o.classList.toggle('on', o === b);
-      o.setAttribute('aria-checked', String(o === b));
+// Category buttons (All, then one per group) and the "Still to fill" toggle.
+(function buildFilters() {
+  const host = $('categoryFilter');
+  for (const value of ['all', ...GROUPS]) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.dataset.category = value;
+    b.setAttribute('role', 'radio');
+    b.textContent = value === 'all' ? 'All' : value;
+    b.addEventListener('click', () => {
+      category = value;
+      host.querySelectorAll('button').forEach((o) => {
+        o.classList.toggle('on', o === b);
+        o.setAttribute('aria-checked', String(o === b));
+      });
+      applyFilter();
     });
-    applyFilter();
-  })
-);
+    host.appendChild(b);
+  }
+  host.firstChild.classList.add('on');
+  host.firstChild.setAttribute('aria-checked', 'true');
+
+  const statusHost = $('statusFilter');
+  for (const f of STATUS_FILTERS) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.dataset.status = f.value;
+    b.setAttribute('role', 'radio');
+    b.setAttribute('aria-checked', String(f.value === status));
+    b.classList.toggle('on', f.value === status);
+    b.innerHTML = `${f.label}${f.value === 'any' ? '' : ' <span class="n"></span>'}`;
+    b.addEventListener('click', () => {
+      status = f.value;
+      statusHost.querySelectorAll('button').forEach((o) => {
+        o.classList.toggle('on', o === b);
+        o.setAttribute('aria-checked', String(o === b));
+      });
+      applyFilter();
+    });
+    statusHost.appendChild(b);
+  }
+})();
+
+// Counts on the status buttons, e.g. "Your files 3".
+function paintStatusCounts() {
+  for (const f of STATUS_FILTERS) {
+    const el = document.querySelector(`#statusFilter [data-status="${f.value}"] .n`);
+    if (el) el.textContent = [...state.values()].filter(f.test).length;
+  }
+}
 
 // ---- Project name, open game ------------------------------------------------------------
 
@@ -754,7 +825,6 @@ const EVENTS = [
   ['Meter full', () => fire('powerup_charged')],
   ['Bubble Bomb', () => { fire('powerup_bomb'); later(0.15, () => fire('blob_clear', { blobs: 4 })); }],
   ['Rainbow Pearl', () => { fire('pearl_land', {}); fire('powerup_rainbow'); }],
-  ['Tide Freeze', () => fire('powerup_freeze')],
   ['Current Sweep', () => { fire('powerup_sweep'); later(0.3, () => fire('blob_clear', { blobs: 5 })); }],
   ['Pieces and UI'],
   ['Move ×6 (fast)', () => { for (let i = 0; i < 6; i++) later(i * 0.05, () => fire('pearl_move')); }],

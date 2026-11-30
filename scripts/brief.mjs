@@ -8,7 +8,6 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { CHARGE_FULL } from '../src/game/game.js';
 
-const GROUP_ORDER = ['Music', 'Stings', 'UI', 'Gameplay', 'Power-ups', 'Extras'];
 
 // How the game uses particular slots: things a sound designer needs to know.
 const NOTES = {
@@ -24,12 +23,13 @@ const NOTES = {
   pearl_move: 'Plays on every column moved, repeating fast when a key is held (at most every 40 ms).',
   pearl_land: 'Plays on every lock, so it is heard hundreds of times a session.',
   blob_clear: 'A big clear plays it up to 8 times, 45 ms apart. Keep the attack clean so the repeats rattle rather than smear.',
+  match_clear: 'Lines can be horizontal, vertical or diagonal, and same-colour pearls touching the line clear with it, so this can cover quite a few pearls at once.',
   chain_combo: 'The game raises it 2 semitones per chain step: ×2 as recorded, ×3 +2, ×4 +4, ×5 +6.',
   danger_warning: 'Plays once each time danger begins, as the tension layer starts to fade in.',
   powerup_charged: `Plays when the charge meter fills (after ${CHARGE_FULL} blobs, or fewer with pearl-only line clears helping).`,
   powerup_bomb: 'Followed straight away by blob_clear for whatever it destroys.',
   powerup_sweep: 'Followed straight away by blob_clear for the blobs in the bottom row.',
-  ambience_reef: 'Loops quietly under every screen, all the time.',
+  ambience_reef: 'Loops quietly under every screen, all the time (SFX bus, so the SFX volume controls it).',
   score_tally: 'Plays 20 times in one second during the score count-up.',
   star_award: 'Plays once per star; the game raises it to build a rising major chord (as recorded, +4, +7 semitones).',
 };
@@ -59,14 +59,14 @@ export function buildBrief(manifest) {
   out.push(`There are **${manifest.slots.length} slots**: **${core} Core** and **${extra} Extra**.`);
   out.push('');
   out.push(`- **Core slots (${core})** must all be filled with your own files for submission.`);
-  out.push(`- **Extra slots (${extra})** are stretch goals for students aiming higher. Your lecturer will tell you how they count towards your grade.`);
+  out.push(`- **Extra slots (${extra})** are stretch goals for students aiming higher, marked *Extra* in the tables. Your lecturer will tell you how they count towards your grade.`);
   out.push('');
   out.push('Any slot can be muted in the Sound Lab without removing the file, and any slot can be cleared to silence. An empty slot simply plays nothing.');
   out.push('');
   out.push('## The slots');
   out.push('');
   let n = 1;
-  for (const group of GROUP_ORDER) {
+  for (const group of manifest.groups) {
     const defs = manifest.slots.filter((s) => s.group === group);
     if (!defs.length) continue;
     out.push(`### ${group}`);

@@ -1,5 +1,5 @@
 // Canvas drawing for the tank: pearls, oil blobs, the falling pair,
-// particles, landing squash, screen shake, danger and freeze effects.
+// particles, landing squash, screen shake and the danger glow.
 
 import { pairCells } from '../game/pieces.js';
 import { CLEAR_ANIM_MS } from '../game/game.js';
@@ -24,7 +24,6 @@ export class Renderer {
     this.ox = 0;
     this.oy = 0;
     this.dangerGlow = 0;
-    this.freezeGlow = 0;
     this.shakeAmt = 0;
     this.reducedMotion = false;
     this.disp = null; // smoothed on-screen positions of the falling pair
@@ -66,7 +65,6 @@ export class Renderer {
     this.disp = null;
     this.shakeAmt = 0;
     this.dangerGlow = 0;
-    this.freezeGlow = 0;
   }
 
   // ---- Effects triggered by game events ---------------------------------------------
@@ -264,23 +262,6 @@ export class Renderer {
       this.disp = null;
     }
 
-    // ---- Tide Freeze tint
-    const fTarget = game.frozen ? 1 : 0;
-    this.freezeGlow += (fTarget - this.freezeGlow) * Math.min(1, dt / 200);
-    if (this.freezeGlow > 0.01) {
-      ctx.save();
-      ctx.fillStyle = `rgba(170, 225, 255, ${0.16 * this.freezeGlow})`;
-      ctx.beginPath();
-      ctx.roundRect(ox - 4, oy - 4, tw + 8, th + 8, cell * 0.6);
-      ctx.fill();
-      ctx.strokeStyle = `rgba(210, 245, 255, ${0.9 * this.freezeGlow})`;
-      ctx.lineWidth = 4;
-      ctx.shadowColor = 'rgba(180, 235, 255, 0.9)';
-      ctx.shadowBlur = cell * 0.5;
-      ctx.stroke();
-      ctx.restore();
-    }
-
     // ---- Particles
     this.particles.update(dt);
     this.particles.draw(ctx);
@@ -349,16 +330,15 @@ export function drawNext(canvas, colors, special = null) {
   previewSprites.setSize(r, dpr);
   const S = previewSprites.sizeCss;
   const cy = rect.height / 2;
-  if (special) {
-    const sprite = special === 'bomb' ? previewSprites.bomb() : previewSprites.rainbow();
-    ctx.drawImage(sprite, rect.width / 2 - S / 2, cy - S / 2, S, S);
+  if (special === 'bomb') {
+    ctx.drawImage(previewSprites.bomb(), rect.width / 2 - S / 2, cy - S / 2, S, S);
     return;
   }
   const x1 = rect.width / 2 - r * 1.05;
   const x2 = rect.width / 2 + r * 1.05;
   const g = ctx.createLinearGradient(x1, 0, x2, 0);
-  g.addColorStop(0, shade(COLORS[colors[0]], 0.35));
-  g.addColorStop(1, shade(COLORS[colors[1]], 0.35));
+  g.addColorStop(0, special === 'rainbow' ? '#ffffff' : shade(COLORS[colors[0]], 0.35));
+  g.addColorStop(1, special === 'rainbow' ? '#ffffff' : shade(COLORS[colors[1]], 0.35));
   ctx.strokeStyle = g;
   ctx.globalAlpha = 0.85;
   ctx.lineWidth = r * 0.62;
@@ -368,6 +348,7 @@ export function drawNext(canvas, colors, special = null) {
   ctx.lineTo(x2, cy);
   ctx.stroke();
   ctx.globalAlpha = 1;
-  ctx.drawImage(previewSprites.pearl(colors[0]), x1 - S / 2, cy - S / 2, S, S);
-  ctx.drawImage(previewSprites.pearl(colors[1]), x2 - S / 2, cy - S / 2, S, S);
+  const half = (c) => (special === 'rainbow' ? previewSprites.rainbow() : previewSprites.pearl(c));
+  ctx.drawImage(half(colors[0]), x1 - S / 2, cy - S / 2, S, S);
+  ctx.drawImage(half(colors[1]), x2 - S / 2, cy - S / 2, S, S);
 }

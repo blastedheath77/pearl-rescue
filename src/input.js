@@ -1,9 +1,10 @@
 // Keyboard and touch controls. Translates raw input into game actions.
 //
-// `actions` = { move(dx), rotate(dir), softDrop(on), hardDrop(), usePower(), pause(), pieceId(), active() }
+// `actions` = { move(dx), rotate(dir), softStep(), softDrop(on), hardDrop(), usePower(), pause(), pieceId(), active() }
 
 const DAS_DELAY_MS = 170; // hold before auto-repeat starts
 const DAS_REPEAT_MS = 50; // auto-repeat interval
+const SOFT_HOLD_MS = 200; // hold Down this long before it keeps dropping
 
 export function setupKeyboard(actions) {
   const held = new Map(); // dx -> { timer, repeat }
@@ -24,9 +25,22 @@ export function setupKeyboard(actions) {
     clearInterval(e.repeat);
     held.delete(dx);
   };
+  // Down: a tap drops exactly one row; holding it then keeps dropping (soft drop).
+  let softTimer = 0;
+  const softStart = () => {
+    if (softTimer) return;
+    actions.softStep?.();
+    softTimer = setTimeout(() => actions.softDrop(true), SOFT_HOLD_MS);
+  };
+  const softStop = () => {
+    clearTimeout(softTimer);
+    softTimer = 0;
+    actions.softDrop(false);
+  };
+
   const stopAll = () => {
     [...held.keys()].forEach(stopRepeat);
-    actions.softDrop(false);
+    softStop();
   };
 
   const LEFT = ['ArrowLeft', 'KeyA'];
@@ -43,7 +57,7 @@ export function setupKeyboard(actions) {
     if (!actions.active()) return;
     if (LEFT.includes(c)) startRepeat(-1);
     else if (RIGHT.includes(c)) startRepeat(1);
-    else if (DOWN.includes(c)) actions.softDrop(true);
+    else if (DOWN.includes(c)) { if (!e.repeat) softStart(); }
     else if (c === 'ArrowUp' || c === 'KeyX') { if (!e.repeat) actions.rotate(1); }
     else if (c === 'KeyZ') { if (!e.repeat) actions.rotate(-1); }
     else if (c === 'Space') { if (!e.repeat) actions.hardDrop(); }
@@ -56,7 +70,7 @@ export function setupKeyboard(actions) {
     const c = e.code;
     if (LEFT.includes(c)) stopRepeat(-1);
     else if (RIGHT.includes(c)) stopRepeat(1);
-    else if (DOWN.includes(c)) actions.softDrop(false);
+    else if (DOWN.includes(c)) softStop();
   });
 
   window.addEventListener('blur', stopAll);

@@ -1,6 +1,6 @@
 # Pearl Rescue
 
-A browser falling-block puzzle game whose every sound is a replaceable slot. Built as a teaching tool for the HNC (SCQF level 7) Audio for Multimedia unit: students play a finished game, then use the **Sound Lab** to load their own audio into 32 named slots (20 Core, 12 Extra), including a two-layer adaptive music system.
+A browser falling-block puzzle game whose every sound is a replaceable slot. Built as a teaching tool for the HNC (SCQF level 7) Audio for Multimedia unit: students play a finished game, then use the **Sound Lab** to load their own audio into 31 named slots (20 Core, 11 Extra), including a two-layer adaptive music system.
 
 - Runs from static files: no server, no login, no install, no network calls after the first load.
 - Works on college PCs and phones (current Chrome, Edge, Firefox and Safari).
@@ -72,7 +72,7 @@ What students need to know:
 
 Every audible event goes through one `AudioManager` (Web Audio API). Game code never refers to a file; it calls `audio.play('slot_id')`.
 
-1. **[src/audio/manifest.json](src/audio/manifest.json)** lists all 32 slots: ID, tier, bus (music or SFX), when it plays, the design brief, and default settings (volume, loop, random pitch, voices, cooldown, mute). It is the single source of truth: the Sound Lab and the student brief are generated from it.
+1. **[src/audio/manifest.json](src/audio/manifest.json)** lists all 31 slots: ID, tier, bus (music or SFX), when it plays, the design brief, and default settings (volume, loop, random pitch, voices, cooldown, mute). It is the single source of truth: the Sound Lab and the student brief are generated from it.
 2. **Placeholders** ([src/audio/placeholders.js](src/audio/placeholders.js)) are synthesised in code, so every slot makes a sound on first run and the project ships with no audio files.
 3. **Student files** are stored in the browser's IndexedDB by the Sound Lab ([src/audio/storage.js](src/audio/storage.js)). When the game loads it applies them over the placeholders, and a `BroadcastChannel` lets an open game tab hot-swap changes live.
 4. **Mixer:** each voice → slot volume → mute → Music or SFX bus → Master → limiter → safety ceiling (so stacked sounds never clip). The browser compressor's automatic make-up gain is measured and removed, so the game plays files at the level they were made. Music ducks 6 dB while paused or while a sting plays; menu and game music crossfade over 1 s.

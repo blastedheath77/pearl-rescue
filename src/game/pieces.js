@@ -1,7 +1,8 @@
 // Pearl pairs: shape, rotation with wall kicks, and locking into the board.
 //
 // A pair is { x, y, rot, colors: [a, b] }. (x, y) is the bottom-left anchor.
-// A special piece (power-up) is a single pearl: { x, y, rot, colors, special: 'bomb' | 'rainbow' }.
+// Power-up pieces carry `special`: 'bomb' is a single pearl; 'rainbow' is a normal
+// pair whose two halves are both Rainbow Pearls (wildcards).
 // Rotation states (A = colors[0], B = colors[1]):
 //   rot 0:  A B        rot 1:  A        rot 2:  B A        rot 3:  B
 //                              B                                   A
@@ -36,11 +37,12 @@ export function createSpecial(kind) {
 }
 
 export function pairCells(p) {
-  if (p.special) return [{ x: p.x, y: p.y, color: -1, special: p.special }];
+  if (p.special === 'bomb') return [{ x: p.x, y: p.y, color: -1, special: 'bomb' }];
   const [oa, ob] = OFFSETS[p.rot];
+  const extra = p.special ? { special: p.special } : {};
   return [
-    { x: p.x + oa[0], y: p.y + oa[1], color: p.colors[0] },
-    { x: p.x + ob[0], y: p.y + ob[1], color: p.colors[1] },
+    { x: p.x + oa[0], y: p.y + oa[1], color: p.colors[0], ...extra },
+    { x: p.x + ob[0], y: p.y + ob[1], color: p.colors[1], ...extra },
   ];
 }
 
@@ -54,7 +56,7 @@ export function shifted(p, dx, dy) {
 
 // dir: +1 clockwise, -1 anticlockwise. Returns the rotated pair or null.
 export function tryRotate(board, p, dir) {
-  if (p.special) return null; // a single pearl has nothing to rotate
+  if (p.special === 'bomb') return null; // a single pearl has nothing to rotate
   const rot = (p.rot + dir + 4) % 4;
   for (const [kx, ky] of KICKS) {
     const q = { ...p, rot, x: p.x + kx, y: p.y + ky };
@@ -80,15 +82,11 @@ function directionTo(a, b) {
 // Write the pair into the board as two linked pearls.
 // Returns false if any half is above the top of the tank (overflow).
 export function lockPair(board, p) {
-  if (p.special === 'rainbow') {
-    if (p.y < 0) return false;
-    board.set(p.x, p.y, { kind: 'pearl', color: -1, wild: true, link: null });
-    return true;
-  }
   const [a, b] = pairCells(p);
   if (a.y < 0 || b.y < 0) return false;
   const linkA = directionTo(a, b);
-  board.set(a.x, a.y, { kind: 'pearl', color: a.color, link: linkA });
-  board.set(b.x, b.y, { kind: 'pearl', color: b.color, link: OPPOSITE[linkA] });
+  const wild = p.special === 'rainbow' ? { wild: true } : {};
+  board.set(a.x, a.y, { kind: 'pearl', color: a.color, link: linkA, ...wild });
+  board.set(b.x, b.y, { kind: 'pearl', color: b.color, link: OPPOSITE[linkA], ...wild });
   return true;
 }

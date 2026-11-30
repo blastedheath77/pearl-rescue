@@ -53,34 +53,63 @@ export class Board {
     return this.rows;
   }
 
-  // Every cell that is part of a horizontal or vertical run of
-  // MATCH_LENGTH or more same-coloured pieces (pearls and blobs mix).
-  // A Rainbow Pearl (wild: true) counts as every colour.
-  findMatches(min = MATCH_LENGTH) {
-    const hit = new Set();
+  // Every cell to clear after a move:
+  //   1. any line of MATCH_LENGTH or more same-coloured pieces (pearls and blobs
+  //      mix), horizontal, vertical or diagonal. A Rainbow Pearl (wild) counts as
+  //      every colour, but a line needs at least one real piece of its colour;
+  //   2. plus, with spread on, every pearl of that colour directly touching a
+  //      matched piece (up, down, left or right). One ring only, and never blobs.
+  findMatches(min = MATCH_LENGTH, { spread = true } = {}) {
+    const hit = new Map(); // key -> set of colours it was matched as
+    const key = (x, y) => y * this.cols + x;
     const counts = (cell, c) => cell && (cell.wild || cell.color === c);
-    const scan = (len, cellAt, keyAt, c) => {
-      let run = [];
-      for (let i = 0; i <= len; i++) {
-        const cell = i < len ? cellAt(i) : null;
-        if (counts(cell, c)) {
-          run.push(i);
-          continue;
-        }
-        // A run needs at least one real piece of colour c (not only wildcards).
-        if (run.length >= min && run.some((k) => !cellAt(k).wild)) run.forEach((k) => hit.add(keyAt(k)));
-        run = [];
-      }
-    };
+    const LINES = [[1, 0], [0, 1], [1, 1], [1, -1]];
+
     for (let c = 0; c < 3; c++) {
-      for (let y = 0; y < this.rows; y++) {
-        scan(this.cols, (x) => this.cells[y][x], (x) => y * this.cols + x, c);
-      }
-      for (let x = 0; x < this.cols; x++) {
-        scan(this.rows, (y) => this.cells[y][x], (y) => y * this.cols + x, c);
+      for (const [dx, dy] of LINES) {
+        for (let y0 = 0; y0 < this.rows; y0++) {
+          for (let x0 = 0; x0 < this.cols; x0++) {
+            // Start each line at its first cell (the one before it is off the board).
+            if (this.inBounds(x0 - dx, y0 - dy)) continue;
+            let run = [];
+            for (let x = x0, y = y0; ; x += dx, y += dy) {
+              const inside = this.inBounds(x, y);
+              const cell = inside ? this.cells[y][x] : null;
+              if (counts(cell, c)) {
+                run.push([x, y]);
+                continue;
+              }
+              if (run.length >= min && run.some(([rx, ry]) => !this.cells[ry][rx].wild)) {
+                for (const [rx, ry] of run) {
+                  const k = key(rx, ry);
+                  if (!hit.has(k)) hit.set(k, new Set());
+                  hit.get(k).add(c);
+                }
+              }
+              run = [];
+              if (!inside) break;
+            }
+          }
+        }
       }
     }
-    return [...hit].map((k) => ({ x: k % this.cols, y: Math.floor(k / this.cols) }));
+
+    if (spread) {
+      const extra = new Set();
+      for (const [k, colours] of hit) {
+        const x = k % this.cols;
+        const y = Math.floor(k / this.cols);
+        for (const [nx, ny] of [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]]) {
+          const n = this.get(nx, ny);
+          const nk = key(nx, ny);
+          if (!n || n.kind !== 'pearl' || hit.has(nk)) continue;
+          if (n.wild || [...colours].some((c) => n.color === c)) extra.add(nk);
+        }
+      }
+      for (const k of extra) hit.set(k, new Set());
+    }
+
+    return [...hit.keys()].map((k) => ({ x: k % this.cols, y: Math.floor(k / this.cols) }));
   }
 
   // Occupied cells within a square of the given radius (Bubble Bomb).

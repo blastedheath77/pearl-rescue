@@ -229,33 +229,27 @@ test('Bubble Bomb clears a 3x3 area where it lands', () => {
   assert.equal(b.get(3, 13), null, 'the bomb itself is not left behind');
 });
 
-test('Rainbow Pearl locks as a wildcard and emits its event', () => {
+test('Rainbow power-up is a double: two joined wildcard pearls that rotate like a pair', () => {
   const b = new Board();
   b.set(0, 15, blob(1)); b.set(1, 15, blob(1)); b.set(2, 15, blob(1)); b.set(7, 15, blob(0));
   const events = [];
   const g = new Game({ board: b, emit: (n) => events.push(n) });
-  g.active = { x: 3, y: 0, rot: 0, colors: [-1, -1], special: 'rainbow' };
+  g.queuedSpecial = 'rainbow';
+  g.spawn();
+  assert.equal(g.active.special, 'rainbow');
+  assert.ok(g.rotate(1) && g.rotate(-1), 'it rotates');
+  g.active = { ...g.active, x: 3, y: 0, rot: 0 };
   g.hardDrop();
   settle(g);
   assert.ok(events.includes('powerup_rainbow'));
-  assert.equal(g.blobsLeft, 1); // three green blobs + rainbow cleared
+  assert.equal(g.blobsLeft, 1); // three green blobs + both rainbow halves cleared
 });
 
-test('Tide Freeze stops the automatic fall for 8 seconds', () => {
+test('a locked rainbow pair is two linked wild pearls', () => {
   const b = new Board();
-  b.set(0, 15, blob(0));
-  const events = [];
-  const g = new Game({ board: b, emit: (n) => events.push(n) });
-  g.held = 'freeze';
-  g.usePowerUp();
-  const y = g.active.y;
-  g.update(3000);
-  assert.equal(g.active.y, y, 'no fall while frozen');
-  assert.ok(g.move(1), 'can still move');
-  g.update(5100);
-  assert.ok(events.includes('freeze_end'));
-  g.update(2000);
-  assert.ok(g.active.y > y, 'falls again after the freeze');
+  assert.ok(lockPair(b, { x: 2, y: 10, rot: 1, colors: [-1, -1], special: 'rainbow' }));
+  assert.deepEqual([b.get(2, 9).wild, b.get(2, 10).wild], [true, true]);
+  assert.deepEqual([b.get(2, 9).link, b.get(2, 10).link], ['D', 'U']);
 });
 
 test('Current Sweep clears the bottom row and the falling pair carries on', () => {
@@ -288,4 +282,52 @@ test('a pearls-only line clear adds one charge segment', () => {
   g.active = null;
   settle(g);
   assert.equal(g.charge, 1);
+});
+
+// ---- Diagonal lines and same-colour neighbours ----------------------------------------
+
+const keys = (list) => list.map(({ x, y }) => `${x},${y}`).sort();
+
+test('diagonal lines of 4 match in both directions; 3 do not', () => {
+  const down = new Board();
+  for (let i = 0; i < 4; i++) down.set(2 + i, 10 + i, i % 2 ? pearl(1) : blob(1)); // ↘ mixed pearls and blobs
+  assert.deepEqual(keys(down.findMatches()), ['2,10', '3,11', '4,12', '5,13']);
+  const up = new Board();
+  for (let i = 0; i < 4; i++) up.set(i, 15 - i, blob(2)); // ↗
+  assert.equal(up.findMatches().length, 4);
+  const three = new Board();
+  for (let i = 0; i < 3; i++) three.set(i, 15 - i, blob(2));
+  assert.equal(three.findMatches().length, 0);
+});
+
+test('same-colour pearls touching a match are cleared too (one ring, pearls only)', () => {
+  const b = new Board();
+  for (let x = 0; x < 4; x++) b.set(x, 15, blob(0)); // the match
+  b.set(1, 14, pearl(0)); // touching, same colour -> cleared
+  b.set(2, 14, blob(0)); // touching blob -> stays (only pearls spread)
+  b.set(0, 14, pearl(1)); // touching, other colour -> stays
+  b.set(1, 13, pearl(0)); // two away -> stays (no chain reaction)
+  b.set(4, 15, { kind: 'pearl', color: -1, wild: true, link: null }); // a rainbow pearl in line makes it 5 anyway
+  b.set(3, 14, { kind: 'pearl', color: -1, wild: true, link: null }); // touching rainbow -> cleared
+  assert.deepEqual(keys(b.findMatches()), ['0,15', '1,14', '1,15', '2,15', '3,14', '3,15', '4,15']);
+  assert.equal(b.findMatches(4, { spread: false }).length, 5, 'spread can be switched off');
+});
+
+test('a diagonal match also takes its same-colour neighbours, and scores them as pearls', () => {
+  const b = new Board();
+  for (let i = 0; i < 4; i++) b.set(i, 15 - i, blob(2));
+  b.set(1, 15, pearl(2)); // right of (0,15)... and below (1,14): touching the line
+  b.set(7, 15, blob(0)); // keeps the level going
+  const events = [];
+  const g = new Game({ board: b, speed: 'slow', emit: (n, d) => events.push([n, d]) });
+  g.clearing = b.findMatches();
+  g.chain = 1;
+  g.state = 'clearing';
+  g.timer = 0;
+  g.active = null;
+  settle(g);
+  const clear = events.find(([n]) => n === 'blob_clear')[1];
+  assert.equal(clear.blobs, 4);
+  assert.equal(clear.pearls, 1);
+  assert.equal(clear.points, 4 * 100 + 10);
 });

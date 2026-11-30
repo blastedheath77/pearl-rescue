@@ -36,12 +36,6 @@
           <path d="M6.5 18 a5.5 5.5 0 0 1 11 0" fill="none" stroke="#FFC857" stroke-width="2.6" stroke-linecap="round" />
           <path d="M10 18 a2 2 0 0 1 4 0" fill="none" stroke="#2EC4B6" stroke-width="2.6" stroke-linecap="round" />
         </symbol>
-        <symbol id="i-freeze" viewBox="0 0 24 24">
-          <g stroke="currentColor" stroke-width="2" stroke-linecap="round">
-            <path d="M12 2 v20 M3.3 7 l17.4 10 M3.3 17 l17.4 -10" />
-            <path d="M9 4 l3 2 l3 -2 M9 20 l3 -2 l3 2" fill="none" />
-          </g>
-        </symbol>
         <symbol id="i-sweep" viewBox="0 0 24 24">
           <g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
             <path d="M2 8 q3 -3 6 0 t6 0 t6 0" />
@@ -154,7 +148,7 @@
                 <text x="110" y="112" text-anchor="middle" fill="#fff" font-size="14" font-weight="800">4 in a row = clear!</text>
               </svg>
               <h3>Match four</h3>
-              <p>Line up 4 or more of the same colour, in a row or a column. Pearls and oil blobs both count. Clear every blob to save the reef.</p>
+              <p>Line up 4 or more of the same colour: across, down or diagonally. Pearls and oil blobs both count, and same-colour pearls touching the line are swept away too. Clear every blob to save the reef.</p>
             </article>
             <article class="how-card">
               <svg class="how-art" viewBox="0 0 220 120" aria-hidden="true">
@@ -183,7 +177,7 @@
                 <text x="85" y="108" text-anchor="middle" fill="#fff" font-size="12" font-weight="700">charge meter</text>
               </svg>
               <h3>Power-ups and danger</h3>
-              <p>Clearing blobs charges your power-up: Bubble Bomb, Rainbow Pearl, Tide Freeze or Current Sweep. Keep the top of the tank clear. If it glows red, you're in danger!</p>
+              <p>Clearing blobs charges your power-up: Bubble Bomb, Rainbow Pearl or Current Sweep. Keep the top of the tank clear. If it glows red, you're in danger!</p>
             </article>
           </div>
           <div class="dots" id="howDots"><i class="on"></i><i></i><i></i></div>
@@ -240,7 +234,6 @@
               <circle cx="26" cy="42" r="11" fill="#2EC4B6" /><circle cx="14" cy="45" r="7" fill="#5fe0d3" />
             </svg>
             <div class="countdown" id="countdown" aria-live="assertive"></div>
-            <div class="freeze-timer" id="freezeTimer" hidden></div>
           </div>
           <footer class="powerbar">
             <div class="blob-pill" title="Oil blobs left"><i class="mini-blob"></i><b id="blobs">0</b></div>

@@ -6,76 +6,70 @@
 
 Pearl Rescue is a finished falling-block puzzle game. Every sound in it is a replaceable **slot**. Your job is to design the audio for those slots, load your files into the **Sound Lab**, and balance them by playing the game. The game itself never changes; only the audio does.
 
-There are **32 slots**: **20 Core** and **12 Extra**.
+There are **31 slots**: **20 Core** and **11 Extra**.
 
 - **Core slots (20)** must all be filled with your own files for submission.
-- **Extra slots (12)** are stretch goals for students aiming higher. Your lecturer will tell you how they count towards your grade.
+- **Extra slots (11)** are stretch goals for students aiming higher, marked *Extra* in the tables. Your lecturer will tell you how they count towards your grade.
 
 Any slot can be muted in the Sound Lab without removing the file, and any slot can be cleared to silence. An empty slot simply plays nothing.
 
 ## The slots
 
-### Music
+### Music & ambience
 
 | # | Slot | Tier | Plays when | Loop | Design brief | How the game uses it |
 | --- | --- | --- | --- | --- | --- | --- |
 | 1 | `music_menu` | Core | Main menu, level select, how to play, settings | Yes | Calm, inviting underwater theme | Loops for as long as the menus are open. Crossfades (1 s) into the game music. |
 | 2 | `music_game_base` | Core | Gameplay, from countdown end | Yes | Steady, focused groove that does not tire over many loops | Starts on "Go!" and loops for the whole level. The tension stem plays on top in sync. |
 | 3 | `music_game_tension` | Core | Layered over base while in danger | Yes | Same BPM, key and length as base; adds urgency (percussion, pulses, stabs) | Starts at exactly the same moment as the base and loops with it, silent until danger. Must match the base exactly: same BPM, key, sample length and start point. |
+| 4 | `ambience_reef` | Extra | Under all screens, quiet | Yes | Bubbles, distant whale or creaks; sits low in the mix | Loops quietly under every screen, all the time (SFX bus, so the SFX volume controls it). |
 
 ### Stings
 
 | # | Slot | Tier | Plays when | Loop | Design brief | How the game uses it |
 | --- | --- | --- | --- | --- | --- | --- |
-| 4 | `sting_level_complete` | Core | Level cleared | No | 2 to 5 s celebratory flourish | The game music ducks 6 dB while it plays; the menu music follows it. |
-| 5 | `sting_game_over` | Core | Tank overflows | No | 2 to 5 s failure cue, disappointing but not harsh | The game music ducks 6 dB while it plays; the menu music follows it. |
+| 5 | `sting_level_complete` | Core | Level cleared | No | 2 to 5 s celebratory flourish | The game music ducks 6 dB while it plays; the menu music follows it. |
+| 6 | `sting_game_over` | Core | Tank overflows | No | 2 to 5 s failure cue, disappointing but not harsh | The game music ducks 6 dB while it plays; the menu music follows it. |
 
 ### UI
 
 | # | Slot | Tier | Plays when | Loop | Design brief | How the game uses it |
 | --- | --- | --- | --- | --- | --- | --- |
-| 6 | `ui_button_click` | Core | Any menu button pressed | No | Soft bubbly tap, very short | Every menu button. Plays a lot, so keep it short and soft. *(Default: random pitch ±50 c.)* |
-| 7 | `ui_countdown_tick` | Core | Each of 3, 2, 1 | No | Clear, rhythmic tick | Plays three times, 0.6 s apart (one beat at 100 BPM). |
-| 8 | `ui_countdown_go` | Core | "Go!" at countdown end | No | Brighter resolution of the tick | The game music starts at the same moment. |
-| 9 | `ui_pause` | Core | Game paused | No | Muffled, "going underwater" whoosh | The music ducks 6 dB while paused. |
+| 7 | `ui_button_click` | Core | Any menu button pressed | No | Soft bubbly tap, very short | Every menu button. Plays a lot, so keep it short and soft. *(Default: random pitch ±50 c.)* |
+| 8 | `ui_countdown_tick` | Core | Each of 3, 2, 1 | No | Clear, rhythmic tick | Plays three times, 0.6 s apart (one beat at 100 BPM). |
+| 9 | `ui_countdown_go` | Core | "Go!" at countdown end | No | Brighter resolution of the tick | The game music starts at the same moment. |
+| 10 | `ui_pause` | Core | Game paused | No | Muffled, "going underwater" whoosh | The music ducks 6 dB while paused. |
+| 11 | `ui_tap_start` | Extra | "Tap to dive in" pressed | No | Splash or dive-in | – |
+| 12 | `ui_back` | Extra | Back or close pressed | No | Reverse or lower version of click | *(Default: random pitch ±50 c.)* |
+| 13 | `ui_level_locked` | Extra | Locked level tapped | No | Gentle "nope" | – |
+| 14 | `ui_resume` | Extra | Resume from pause | No | Surfacing, the opposite of pause | – |
+| 15 | `score_tally` | Extra | Each step of score count-up | No | Quick tick or coin-like blip | Plays 20 times in one second during the score count-up. *(Default: cooldown 30 ms.)* |
+| 16 | `star_award` | Extra | Each star awarded | No | Rising three-note set (game pitches it per star) | Plays once per star; the game raises it to build a rising major chord (as recorded, +4, +7 semitones). |
 
 ### Gameplay
 
 | # | Slot | Tier | Plays when | Loop | Design brief | How the game uses it |
 | --- | --- | --- | --- | --- | --- | --- |
-| 10 | `pearl_move` | Core | Pair moves one column | No | Tiny, subtle; plays very often | Plays on every column moved, repeating fast when a key is held (at most every 40 ms). *(Default: random pitch ±30 c, cooldown 40 ms.)* |
-| 11 | `pearl_rotate` | Core | Pair rotates | No | Small glassy swish or click | *(Default: random pitch ±50 c.)* |
-| 12 | `pearl_hard_drop` | Core | Pair hard-dropped | No | Fast downward whoosh | – |
-| 13 | `pearl_land` | Core | Pair locks in place | No | Soft glassy thud; random pitch on | Plays on every lock, so it is heard hundreds of times a session. *(Default: random pitch ±100 c.)* |
-| 14 | `match_clear` | Core | Line of 4+ clears (pearls only) | No | Satisfying chime or pop | – |
-| 15 | `blob_clear` | Core | A blob is destroyed | No | Gloopy splat plus sparkle; the key reward sound | A big clear plays it up to 8 times, 45 ms apart. Keep the attack clean so the repeats rattle rather than smear. *(Default: random pitch ±50 c, cooldown 30 ms.)* |
-| 16 | `chain_combo` | Core | Chain x2 and above | No | Rising accent; game raises pitch 2 semitones per chain step | The game raises it 2 semitones per chain step: ×2 as recorded, ×3 +2, ×4 +4, ×5 +6. |
-| 17 | `danger_warning` | Core | Danger zone entered | No | Alert that cuts through the mix without being annoying | Plays once each time danger begins, as the tension layer starts to fade in. |
+| 17 | `pearl_move` | Core | Pair moves one column | No | Tiny, subtle; plays very often | Plays on every column moved, repeating fast when a key is held (at most every 40 ms). *(Default: random pitch ±30 c, cooldown 40 ms.)* |
+| 18 | `pearl_rotate` | Core | Pair rotates | No | Small glassy swish or click | *(Default: random pitch ±50 c.)* |
+| 19 | `pearl_hard_drop` | Core | Pair hard-dropped | No | Fast downward whoosh | – |
+| 20 | `pearl_land` | Core | Pair locks in place | No | Soft glassy thud; random pitch on | Plays on every lock, so it is heard hundreds of times a session. *(Default: random pitch ±100 c.)* |
+| 21 | `match_clear` | Core | Line of 4+ clears (pearls only) | No | Satisfying chime or pop | Lines can be horizontal, vertical or diagonal, and same-colour pearls touching the line clear with it, so this can cover quite a few pearls at once. |
+| 22 | `blob_clear` | Core | A blob is destroyed | No | Gloopy splat plus sparkle; the key reward sound | A big clear plays it up to 8 times, 45 ms apart. Keep the attack clean so the repeats rattle rather than smear. *(Default: random pitch ±50 c, cooldown 30 ms.)* |
+| 23 | `chain_combo` | Core | Chain x2 and above | No | Rising accent; game raises pitch 2 semitones per chain step | The game raises it 2 semitones per chain step: ×2 as recorded, ×3 +2, ×4 +4, ×5 +6. |
+| 24 | `danger_warning` | Core | Danger zone entered | No | Alert that cuts through the mix without being annoying | Plays once each time danger begins, as the tension layer starts to fade in. |
+| 25 | `pearls_fall` | Extra | Loose pearls drop after a clear | No | Light tumbling or trickle | *(Default: random pitch ±50 c.)* |
+| 26 | `callout_great` | Extra | 3+ blobs in one move | No | Voice or musical call-out "Great!" | – |
+| 27 | `callout_amazing` | Extra | 5+ blobs in one move | No | Bigger call-out "Amazing!" | – |
 
 ### Power-ups
 
 | # | Slot | Tier | Plays when | Loop | Design brief | How the game uses it |
 | --- | --- | --- | --- | --- | --- | --- |
-| 18 | `powerup_charged` | Core | Power-up meter full | No | Bright "ready" shimmer | Plays when the charge meter fills (after 4 blobs, or fewer with pearl-only line clears helping). |
-| 19 | `powerup_bomb` | Core | Bubble Bomb lands | No | Big underwater bubble burst | Followed straight away by blob_clear for whatever it destroys. |
-| 20 | `powerup_rainbow` | Core | Rainbow Pearl placed | No | Magical, multi-tonal sparkle | – |
-
-### Extras
-
-| # | Slot | Tier | Plays when | Loop | Design brief | How the game uses it |
-| --- | --- | --- | --- | --- | --- | --- |
-| 21 | `ui_tap_start` | Extra | "Tap to dive in" pressed | No | Splash or dive-in | – |
-| 22 | `ui_back` | Extra | Back or close pressed | No | Reverse or lower version of click | *(Default: random pitch ±50 c.)* |
-| 23 | `ui_level_locked` | Extra | Locked level tapped | No | Gentle "nope" | – |
-| 24 | `ui_resume` | Extra | Resume from pause | No | Surfacing, the opposite of pause | – |
-| 25 | `pearls_fall` | Extra | Loose pearls drop after a clear | No | Light tumbling or trickle | *(Default: random pitch ±50 c.)* |
-| 26 | `callout_great` | Extra | 3+ blobs in one move | No | Voice or musical call-out "Great!" | – |
-| 27 | `callout_amazing` | Extra | 5+ blobs in one move | No | Bigger call-out "Amazing!" | – |
-| 28 | `powerup_freeze` | Extra | Tide Freeze starts | No | Icy, time-stopping sweep | – |
-| 29 | `powerup_sweep` | Extra | Current Sweep fires | No | Rushing water across the tank | Followed straight away by blob_clear for the blobs in the bottom row. |
-| 30 | `ambience_reef` | Extra | Under all screens, quiet | Yes | Bubbles, distant whale or creaks; sits low in the mix | Loops quietly under every screen, all the time. |
-| 31 | `score_tally` | Extra | Each step of score count-up | No | Quick tick or coin-like blip | Plays 20 times in one second during the score count-up. *(Default: cooldown 30 ms.)* |
-| 32 | `star_award` | Extra | Each star awarded | No | Rising three-note set (game pitches it per star) | Plays once per star; the game raises it to build a rising major chord (as recorded, +4, +7 semitones). |
+| 28 | `powerup_charged` | Core | Power-up meter full | No | Bright "ready" shimmer | Plays when the charge meter fills (after 4 blobs, or fewer with pearl-only line clears helping). |
+| 29 | `powerup_bomb` | Core | Bubble Bomb lands | No | Big underwater bubble burst | Followed straight away by blob_clear for whatever it destroys. |
+| 30 | `powerup_rainbow` | Core | Rainbow Pearl placed | No | Magical, multi-tonal sparkle | – |
+| 31 | `powerup_sweep` | Extra | Current Sweep fires | No | Rushing water across the tank | Followed straight away by blob_clear for the blobs in the bottom row. |
 
 ## How the adaptive music works
 

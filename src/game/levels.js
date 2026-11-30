@@ -60,7 +60,8 @@ function runLength(board, x, y, color, dx, dy) {
 }
 
 // Place blobs in the lower part of the tank with balanced colours and
-// no three of the same colour in a line, so nothing starts pre-matched.
+// no three of the same colour in a row or column (and no diagonal line of four),
+// so nothing starts pre-matched.
 export function generateLevel(level, rng = Math.random) {
   const count = blobCount(level);
   const top = blobTopRow(level);
@@ -82,6 +83,7 @@ export function generateLevel(level, rng = Math.random) {
       const order = [preferred, (preferred + 1) % 3, (preferred + 2) % 3];
       const color = order.find(
         (c) => runLength(board, x, y, c, 1, 0) < 3 && runLength(board, x, y, c, 0, 1) < 3
+          && runLength(board, x, y, c, 1, 1) < 4 && runLength(board, x, y, c, 1, -1) < 4
       );
       if (color === undefined) continue;
       board.set(x, y, { kind: 'blob', color, link: null });

@@ -494,21 +494,6 @@ input[type='range']::-moz-range-thumb { width: 26px; height: 26px; border: 0; bo
 .countdown.pop { animation: pop 0.6s var(--ease-out) both; }
 @keyframes pop { 0% { transform: scale(1.8); opacity: 0; } 30% { transform: scale(1); opacity: 1; } 100% { transform: scale(0.92); opacity: 0.9; } }
 
-.freeze-timer {
-  position: absolute;
-  z-index: 3;
-  top: 10px;
-  left: 50%;
-  transform: translateX(-50%);
-  padding: 6px 14px;
-  border-radius: 999px;
-  background: rgba(160, 225, 255, 0.85);
-  color: var(--navy);
-  font-weight: 900;
-  font-size: 14px;
-  box-shadow: 0 0 20px rgba(160, 225, 255, 0.7);
-}
-.freeze-timer[hidden] { display: none; }
 
 .powerbar { width: 100%; display: flex; align-items: center; gap: 10px; }
 .blob-pill {
@@ -553,7 +538,7 @@ input[type='range']::-moz-range-thumb { width: 26px; height: 26px; border: 0; bo
   background: radial-gradient(circle at 32% 28%, #fff, #bff4ee 30%, var(--teal) 75%);
   box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.25), 0 0 24px rgba(46, 196, 182, 0.8);
   transition: transform 0.15s var(--ease-back), filter 0.3s, opacity 0.3s;
-  animation: ready 1.2s ease-in-out infinite;
+  animation: power-ready 1.6s ease-in-out infinite;
 }
 .power-btn svg { width: 30px; height: 30px; }
 .power-btn:disabled { background: rgba(255, 255, 255, 0.08); color: rgba(255, 255, 255, 0.25); box-shadow: inset 0 0 0 1.5px var(--line); animation: none; cursor: default; }
@@ -561,8 +546,29 @@ input[type='range']::-moz-range-thumb { width: 26px; height: 26px; border: 0; bo
 .meter { position: relative; }
 .meter .power-name { position: absolute; inset: 0; display: grid; place-items: center; font-size: 11px; font-weight: 900; letter-spacing: 0.08em; text-transform: uppercase; color: var(--navy); pointer-events: none; }
 .meter .power-name:empty { display: none; }
-.power-btn.pop { animation: award 0.6s var(--ease-back); }
-@keyframes ready { 50% { box-shadow: 0 0 0 5px rgba(255, 255, 255, 0.15), 0 0 34px rgba(46, 196, 182, 1); } }
+/* Ready to use: a soft brightness pulse plus a faint ring rippling outwards. */
+.power-btn::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.75);
+  opacity: 0;
+  pointer-events: none;
+  animation: power-ping 1.6s ease-out infinite;
+}
+.power-btn:disabled::after { display: none; }
+/* The award pop plays once, then the ready pulse carries on. */
+.power-btn.pop { animation: award 0.6s var(--ease-back), power-ready 1.6s ease-in-out 0.6s infinite; }
+.reduced-motion .power-btn::after { display: none; }
+.reduced-motion .power-btn, .reduced-motion .power-btn.pop { animation: power-ready 2.4s ease-in-out infinite; }
+/* Empty button: no pulse, whatever played before. */
+.power-btn:disabled, .power-btn.pop:disabled, .reduced-motion .power-btn:disabled { animation: none; }
+@keyframes power-ready {
+  0%, 100% { filter: brightness(1); box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.25), 0 0 20px rgba(46, 196, 182, 0.7); }
+  50% { filter: brightness(1.22); box-shadow: 0 0 0 5px rgba(255, 255, 255, 0.2), 0 0 34px rgba(46, 196, 182, 1); }
+}
+@keyframes power-ping { 0% { transform: scale(1); opacity: 0.55; } 70%, 100% { transform: scale(1.45); opacity: 0; } }
 @keyframes award { 0% { transform: scale(0.3); } 60% { transform: scale(1.2); } }
 
 /* ---- Overlay card ---------------------------------------------------------- */

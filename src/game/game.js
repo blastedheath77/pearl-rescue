@@ -12,7 +12,7 @@ import { DangerTracker } from './danger.js';
 
 export const LOCK_DELAY_MS = 400;
 export const MAX_LOCK_RESETS = 15;
-export const SOFT_DROP_MS = 35;
+export const SOFT_DROP_MS = 90; // soft drop speed while held: one row per 90 ms
 export const CLEAR_ANIM_MS = 280;
 export const FALL_STEP_MS = 70;
 
@@ -24,8 +24,7 @@ export const LEVEL_CLEAR_BONUS = 500;
 // a pearls-only line clear adds one; full after 4. (The PRD said 6 blobs; Andreas
 // asked for power-ups to come round more often.)
 export const CHARGE_FULL = 4;
-export const FREEZE_MS = 8000;
-export const POWERUPS = ['bomb', 'rainbow', 'freeze', 'sweep'];
+export const POWERUPS = ['bomb', 'rainbow', 'sweep'];
 
 export class Game {
   constructor({ level = 1, speed = 'medium', rng = Math.random, emit = () => {}, board = null } = {}) {
@@ -54,7 +53,6 @@ export class Game {
     this.charge = 0; // blobs towards the next power-up
     this.held = null; // power-up waiting in the button: one of POWERUPS
     this.queuedSpecial = null; // 'bomb' | 'rainbow' replaces the next pair
-    this.freezeMs = 0; // Tide Freeze time left
     this.suspended = null; // falling pair parked while Current Sweep resolves
     this.spawn();
   }
@@ -65,10 +63,6 @@ export class Game {
 
   get inDanger() {
     return this.danger.inDanger;
-  }
-
-  get frozen() {
-    return this.freezeMs > 0;
   }
 
   get tickMs() {
@@ -99,6 +93,18 @@ export class Game {
 
   setSoftDrop(on) {
     this.softDrop = on;
+    if (on) this.fallAcc = 0; // start counting from now, so holding doesn't jump at once
+  }
+
+  // A single tap of Down: drop exactly one row (if there's room).
+  softStep() {
+    if (!this.playing) return false;
+    const down = shifted(this.active, 0, 1);
+    if (!fits(this.board, down)) return false;
+    this.active = down;
+    this.fallAcc = 0;
+    this.lockTimer = 0;
+    return true;
   }
 
   hardDrop() {
@@ -119,9 +125,6 @@ export class Game {
 
     if (kind === 'bomb' || kind === 'rainbow') {
       this.queuedSpecial = kind; // shown in the next-pair preview
-    } else if (kind === 'freeze') {
-      this.freezeMs = FREEZE_MS;
-      this.emit('powerup_freeze');
     } else if (kind === 'sweep') {
       this.startSweep();
     }
@@ -164,10 +167,6 @@ export class Game {
   // ---- Main update ----------------------------------------------------------
 
   update(dt) {
-    if (this.freezeMs > 0 && this.state !== 'won' && this.state !== 'lost') {
-      this.freezeMs = Math.max(0, this.freezeMs - dt);
-      if (this.freezeMs === 0) this.emit('freeze_end');
-    }
     switch (this.state) {
       case 'falling': return this.updateFalling(dt);
       case 'clearing': return this.updateClearing(dt);
@@ -179,8 +178,7 @@ export class Game {
   updateFalling(dt) {
     if (!this.active) return;
     const interval = this.softDrop ? Math.min(SOFT_DROP_MS, this.tickMs) : this.tickMs;
-    // Tide Freeze stops the automatic fall; the player can still move, soft drop and hard drop.
-    if (!this.frozen || this.softDrop) this.fallAcc += dt;
+    this.fallAcc += dt;
     while (this.fallAcc >= interval) {
       this.fallAcc -= interval;
       const down = shifted(this.active, 0, 1);

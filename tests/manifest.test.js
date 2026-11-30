@@ -6,12 +6,17 @@ import { starsFor } from '../src/game/levels.js';
 
 const manifest = JSON.parse(readFileSync(new URL('../src/audio/manifest.json', import.meta.url)));
 
-test('manifest has 32 unique slots: 20 Core, 12 Extra', () => {
+test('manifest has 31 unique slots: 20 Core, 11 Extra', () => {
   const ids = manifest.slots.map((s) => s.id);
-  assert.equal(ids.length, 32);
-  assert.equal(new Set(ids).size, 32);
+  assert.equal(ids.length, 31);
+  assert.equal(new Set(ids).size, 31);
   assert.equal(manifest.slots.filter((s) => s.tier === 'core').length, 20);
-  assert.equal(manifest.slots.filter((s) => s.tier === 'extra').length, 12);
+  assert.equal(manifest.slots.filter((s) => s.tier === 'extra').length, 11);
+});
+
+test('every slot belongs to a real category (no "Extras" group)', () => {
+  assert.deepEqual(manifest.groups, ['Music & ambience', 'Stings', 'UI', 'Gameplay', 'Power-ups']);
+  for (const s of manifest.slots) assert.ok(manifest.groups.includes(s.group), `${s.id} is in ${s.group}`);
 });
 
 test('every slot has valid defaults and a placeholder', () => {
@@ -25,7 +30,7 @@ test('every slot has valid defaults and a placeholder', () => {
     assert.equal(d.muted, false, `${s.id} starts unmuted`);
     assert.ok(GENERATORS[s.id], `${s.id} has no placeholder`);
   }
-  assert.equal(Object.keys(GENERATORS).length, 32);
+  assert.equal(Object.keys(GENERATORS).length, manifest.slots.length);
 });
 
 test('base and tension placeholder stems are the same length', () => {

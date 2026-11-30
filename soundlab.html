@@ -38,14 +38,14 @@
     <main class="lab">
       <section class="slots-col" aria-label="Sound slots">
         <div class="toolbar">
-          <div class="segmented" id="filter" role="radiogroup" aria-label="Show">
-            <button type="button" data-filter="all" class="on" role="radio" aria-checked="true">All slots</button>
-            <button type="button" data-filter="empty" role="radio">Still to fill</button>
-            <button type="button" data-filter="core" role="radio">Core only</button>
+          <div class="filters">
+            <div class="segmented" id="categoryFilter" role="radiogroup" aria-label="Category"></div>
+            <div class="segmented status" id="statusFilter" role="radiogroup" aria-label="Status"></div>
           </div>
           <button type="button" class="btn small ghost" id="resetAllBtn">Reset everything…</button>
         </div>
         <div id="groups"></div>
+        <p class="no-matches" id="noMatches" hidden>No slots match these filters.</p>
       </section>
 
       <aside class="side">

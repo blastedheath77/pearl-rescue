@@ -219,11 +219,6 @@ export const GENERATORS = {
     arp(c, o, [72, 76, 79], { step: 0.1, dur: 0.25, peak: 0.35 });
     bell(c, o, { t: 0.3, f: mtof(84), dur: 0.5, peak: 0.3 });
   }],
-  powerup_freeze: [1, (c, o) => {
-    noise(c, o, { dur: 0.9, peak: 0.25, type: 'highpass', f: 9000, f2: 3000, a: 0.05 });
-    tone(c, o, { f: 3200, f2: 1400, dur: 0.9, peak: 0.12 });
-    tone(c, o, { f: 4100, f2: 1800, dur: 0.9, peak: 0.08 });
-  }],
   powerup_sweep: [0.9, (c, o) => {
     noise(c, o, { dur: 0.45, peak: 0.5, f: 300, f2: 2500, q: 1.5, a: 0.2, pan: -0.6 });
     noise(c, o, { t: 0.4, dur: 0.45, peak: 0.5, f: 2500, f2: 300, q: 1.5, pan: 0.6 });

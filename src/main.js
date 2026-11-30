@@ -32,7 +32,6 @@ const $ = (id) => document.getElementById(id);
 const POWER_INFO = {
   bomb: { name: 'Bubble Bomb', icon: 'i-bomb' },
   rainbow: { name: 'Rainbow Pearl', icon: 'i-rainbow' },
-  freeze: { name: 'Tide Freeze', icon: 'i-freeze' },
   sweep: { name: 'Current Sweep', icon: 'i-sweep' },
 };
 
@@ -634,6 +633,7 @@ const actions = {
   pieceId: () => game?.pieceId ?? -1,
   move: (dx) => actions.active() && game.move(dx),
   rotate: (dir) => actions.active() && game.rotate(dir),
+  softStep: () => actions.active() && game.softStep(),
   softDrop: (on) => game?.setSoftDrop(on),
   hardDrop: () => actions.active() && game.hardDrop(),
   usePower,
@@ -670,7 +670,6 @@ const hud = {
   power: $('powerBtn'),
   powerIcon: $('powerIcon').querySelector('use'),
   powerName: $('powerName'),
-  freeze: $('freezeTimer'),
   next: $('nextCanvas'),
 };
 
@@ -684,7 +683,7 @@ function updateHud() {
     hud.score.textContent = game.score.toLocaleString();
     lastScore = game.score;
   }
-  const key = `${game.level}|${game.blobsLeft}|${game.charge}|${game.held}|${game.queuedSpecial}|${Math.ceil(game.freezeMs / 1000)}`;
+  const key = `${game.level}|${game.blobsLeft}|${game.charge}|${game.held}|${game.queuedSpecial}`;
   if (key !== lastHud) {
     lastHud = key;
     hud.level.textContent = `Level ${game.level}`;
@@ -699,8 +698,6 @@ function updateHud() {
     } else {
       hud.powerName.textContent = '';
     }
-    hud.freeze.hidden = !game.frozen;
-    if (game.frozen) hud.freeze.textContent = `❄ Frozen ${Math.ceil(game.freezeMs / 1000)}s`;
   }
   const nextKey = `${game.next.join()}|${game.queuedSpecial}`;
   if (nextKey !== lastNextKey) {

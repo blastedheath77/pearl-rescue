@@ -6,7 +6,7 @@
 const DIRECT = new Set([
   'pearl_move', 'pearl_rotate', 'pearl_hard_drop', 'pearl_land',
   'match_clear', 'pearls_fall', 'callout_great', 'callout_amazing',
-  'powerup_charged', 'powerup_bomb', 'powerup_rainbow', 'powerup_freeze', 'powerup_sweep',
+  'powerup_charged', 'powerup_bomb', 'powerup_rainbow', 'powerup_sweep',
 ]);
 
 export const TALLY_STEPS = 20;

@@ -37,10 +37,10 @@ Run these once on each: **Firefox**, **Safari (Mac)**, **iPhone (Safari)**, **An
 - [ ] Export a zip, then Import it on another device; the same set plays.
 - [ ] Phones only: two-finger tap rotates anticlockwise; turning the phone sideways shows "Turn your phone upright"; on iPhone, the silent switch hint shows on the start screen.
 
-**On a college Windows PC with Edge and OneDrive (project folders):**
+**On a college Windows PC with Edge and OneDrive (project folders):** confirmed working by Andreas on two machines, 30 November 2026.
 
-- [ ] From the https link, Sound Lab → Connect project folder → pick a new OneDrive folder; Edge's prompt appears and the panel says "Saving here automatically".
-- [ ] Drop a file on a slot; it appears in the folder's `audio` subfolder in File Explorer, and OneDrive syncs it.
-- [ ] Export a file from your DAW into `audio` as `blob_clear.wav`; within a few seconds the Lab shows it and the game tab plays it.
-- [ ] Close Edge, reopen the Sound Lab: Reconnect works with one click (or the browser offers "Allow on every visit").
-- [ ] Log in on a different PC, connect the same OneDrive folder: the whole set loads.
+- [x] From the https link, Sound Lab → Connect project folder → pick a new OneDrive folder; Edge's prompt appears and the panel says "Saving here automatically".
+- [x] Drop a file on a slot; it appears in the folder's `audio` subfolder in File Explorer, and OneDrive syncs it.
+- [x] Export a file from your DAW into `audio` as `blob_clear.wav`; within a few seconds the Lab shows it and the game tab plays it.
+- [x] Close Edge, reopen the Sound Lab: Reconnect works with one click (or the browser offers "Allow on every visit").
+- [x] Log in on a different PC, connect the same OneDrive folder: the whole set loads.

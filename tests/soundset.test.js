@@ -33,7 +33,7 @@ test('export lays out audio/<slot>.<ext> and soundset.json', async () => {
   assert.equal(json.format, FORMAT);
   assert.equal(json.project, 'Test set');
   assert.equal(json.exportedAt, '2026-12-01T10:00:00.000Z');
-  assert.equal(Object.keys(json.slots).length, 32);
+  assert.equal(Object.keys(json.slots).length, manifest.slots.length);
   assert.equal(json.slots.pearl_move.source, 'empty');
   assert.equal(json.slots.music_menu.source, 'placeholder');
   assert.equal(json.slots.blob_clear.originalName, 'splat.mp3');
