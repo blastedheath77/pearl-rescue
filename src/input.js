@@ -84,6 +84,7 @@ export function setupKeyboard(actions) {
 const TAP_MS = 300; // a touch shorter than this, that hardly moved, is a tap
 const TWO_FINGER_GAP_MS = 250; // the second finger must land this soon after the first
 const MOVE_SLOP_PX = 10;
+const AXIS_DECIDE_CELLS = 0.5; // a drag picks sideways or downward after this far (in cells)
 
 export function setupTouch(el, actions, getCellSize) {
   let g = null; // the gesture of the first finger
@@ -118,6 +119,7 @@ export function setupTouch(el, actions, getCellSize) {
       id: e.pointerId,
       x0: e.clientX, y0: e.clientY, t0: performance.now(),
       anchorX: e.clientX,
+      axis: null, // 'x' (sideways drag) or 'y' (downward drag), decided early and then kept
       moved: false,
       multi: false,
       soft: false,
@@ -143,9 +145,16 @@ export function setupTouch(el, actions, getCellSize) {
     if (Math.abs(dxTotal) > MOVE_SLOP_PX || Math.abs(dyTotal) > MOVE_SLOP_PX) g.moved = true;
     if (g.multi) return; // a two-finger touch never moves or drops the pair
 
+    // Decide once what this drag is: once it reads as downward, it never steps
+    // sideways (a slightly slanted swipe down used to nudge the pair a column).
+    if (!g.axis && Math.hypot(dxTotal, dyTotal) > cell * AXIS_DECIDE_CELLS) {
+      g.axis = dyTotal > 0 && dyTotal > Math.abs(dxTotal) * 0.8 ? 'y' : 'x';
+      if (g.axis === 'x') g.anchorX = g.x0;
+    }
+
     // Sideways: step one column for each cell width travelled.
     let dx = e.clientX - g.anchorX;
-    while (Math.abs(dx) >= cell * 0.9) {
+    while (g.axis === 'x' && Math.abs(dx) >= cell * 0.9) {
       const dir = Math.sign(dx);
       actions.move(dir);
       g.anchorX += dir * cell * 0.9;
