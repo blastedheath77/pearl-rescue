@@ -23,7 +23,7 @@ const NOTES = {
   pearl_move: 'Plays on every column moved, repeating fast when a key is held (at most every 40 ms).',
   pearl_land: 'Plays on every lock, so it is heard hundreds of times a session.',
   blob_clear: 'A big clear plays it up to 8 times, 45 ms apart. Keep the attack clean so the repeats rattle rather than smear.',
-  match_clear: 'Lines can be horizontal, vertical or diagonal, and same-colour pearls touching the line clear with it, so this can cover quite a few pearls at once.',
+  match_clear: 'Lines can be horizontal, vertical or diagonal, and same-colour pieces touching the line clear with it, so this can cover quite a few pearls at once. (If any blob goes too, blob_clear plays instead.)',
   chain_combo: 'The game raises it 2 semitones per chain step: ×2 as recorded, ×3 +2, ×4 +4, ×5 +6.',
   danger_warning: 'Plays once each time danger begins, as the tension layer starts to fade in.',
   powerup_charged: `Plays when the charge meter fills (after ${CHARGE_FULL} blobs, or fewer with pearl-only line clears helping).`,

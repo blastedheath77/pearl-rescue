@@ -57,8 +57,9 @@ export class Board {
   //   1. any line of MATCH_LENGTH or more same-coloured pieces (pearls and blobs
   //      mix), horizontal, vertical or diagonal. A Rainbow Pearl (wild) counts as
   //      every colour, but a line needs at least one real piece of its colour;
-  //   2. plus, with spread on, every pearl of that colour directly touching a
-  //      matched piece (up, down, left or right). One ring only, and never blobs.
+  //   2. plus, with spread on, every pearl or oil blob of that colour directly
+  //      touching a matched piece (up, down, left or right). A touching Rainbow
+  //      Pearl goes too. One ring only: no chain reaction from the extras.
   findMatches(min = MATCH_LENGTH, { spread = true } = {}) {
     const hit = new Map(); // key -> set of colours it was matched as
     const key = (x, y) => y * this.cols + x;
@@ -102,7 +103,7 @@ export class Board {
         for (const [nx, ny] of [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]]) {
           const n = this.get(nx, ny);
           const nk = key(nx, ny);
-          if (!n || n.kind !== 'pearl' || hit.has(nk)) continue;
+          if (!n || hit.has(nk)) continue;
           if (n.wild || [...colours].some((c) => n.color === c)) extra.add(nk);
         }
       }

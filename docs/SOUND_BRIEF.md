@@ -54,7 +54,7 @@ Any slot can be muted in the Sound Lab without removing the file, and any slot c
 | 18 | `pearl_rotate` | Core | Pair rotates | No | Small glassy swish or click | *(Default: random pitch ±50 c.)* |
 | 19 | `pearl_hard_drop` | Core | Pair hard-dropped | No | Fast downward whoosh | – |
 | 20 | `pearl_land` | Core | Pair locks in place | No | Soft glassy thud; random pitch on | Plays on every lock, so it is heard hundreds of times a session. *(Default: random pitch ±100 c.)* |
-| 21 | `match_clear` | Core | Line of 4+ clears (pearls only) | No | Satisfying chime or pop | Lines can be horizontal, vertical or diagonal, and same-colour pearls touching the line clear with it, so this can cover quite a few pearls at once. |
+| 21 | `match_clear` | Core | Line of 4+ clears (pearls only) | No | Satisfying chime or pop | Lines can be horizontal, vertical or diagonal, and same-colour pieces touching the line clear with it, so this can cover quite a few pearls at once. (If any blob goes too, blob_clear plays instead.) |
 | 22 | `blob_clear` | Core | A blob is destroyed | No | Gloopy splat plus sparkle; the key reward sound | A big clear plays it up to 8 times, 45 ms apart. Keep the attack clean so the repeats rattle rather than smear. *(Default: random pitch ±50 c, cooldown 30 ms.)* |
 | 23 | `chain_combo` | Core | Chain x2 and above | No | Rising accent; game raises pitch 2 semitones per chain step | The game raises it 2 semitones per chain step: ×2 as recorded, ×3 +2, ×4 +4, ×5 +6. |
 | 24 | `danger_warning` | Core | Danger zone entered | No | Alert that cuts through the mix without being annoying | Plays once each time danger begins, as the tension layer starts to fade in. |

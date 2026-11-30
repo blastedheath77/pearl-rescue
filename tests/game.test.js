@@ -300,17 +300,39 @@ test('diagonal lines of 4 match in both directions; 3 do not', () => {
   assert.equal(three.findMatches().length, 0);
 });
 
-test('same-colour pearls touching a match are cleared too (one ring, pearls only)', () => {
+test('same-colour pearls and oil blobs touching a match are cleared too (one ring)', () => {
   const b = new Board();
   for (let x = 0; x < 4; x++) b.set(x, 15, blob(0)); // the match
-  b.set(1, 14, pearl(0)); // touching, same colour -> cleared
-  b.set(2, 14, blob(0)); // touching blob -> stays (only pearls spread)
+  b.set(1, 14, pearl(0)); // touching pearl, same colour -> cleared
+  b.set(2, 14, blob(0)); // touching blob, same colour -> cleared
   b.set(0, 14, pearl(1)); // touching, other colour -> stays
+  b.set(5, 15, blob(2)); // touching blob, other colour -> stays
   b.set(1, 13, pearl(0)); // two away -> stays (no chain reaction)
+  b.set(2, 13, blob(0)); // two away -> stays
   b.set(4, 15, { kind: 'pearl', color: -1, wild: true, link: null }); // a rainbow pearl in line makes it 5 anyway
   b.set(3, 14, { kind: 'pearl', color: -1, wild: true, link: null }); // touching rainbow -> cleared
-  assert.deepEqual(keys(b.findMatches()), ['0,15', '1,14', '1,15', '2,15', '3,14', '3,15', '4,15']);
+  assert.deepEqual(keys(b.findMatches()), ['0,15', '1,14', '1,15', '2,14', '2,15', '3,14', '3,15', '4,15']);
   assert.equal(b.findMatches(4, { spread: false }).length, 5, 'spread can be switched off');
+});
+
+test('neighbour blobs count as blobs for score and the blobs-left counter', () => {
+  const b = new Board();
+  for (let x = 0; x < 4; x++) b.set(x, 15, pearl(1)); // a line of 4 green pearls
+  b.set(0, 14, blob(1)); // touching green blob -> cleared with it
+  b.set(3, 14, blob(1)); // and another
+  b.set(7, 15, blob(0)); // keeps the level going
+  const events = [];
+  const g = new Game({ board: b, speed: 'slow', emit: (n, d) => events.push([n, d]) });
+  g.clearing = b.findMatches();
+  g.chain = 1;
+  g.state = 'clearing';
+  g.timer = 0;
+  g.active = null;
+  settle(g);
+  const clear = events.find(([n]) => n === 'blob_clear')[1];
+  assert.equal(clear.blobs, 2);
+  assert.equal(clear.points, 2 * 100 + 4 * 10);
+  assert.equal(g.blobsLeft, 1);
 });
 
 test('a diagonal match also takes its same-colour neighbours, and scores them as pearls', () => {

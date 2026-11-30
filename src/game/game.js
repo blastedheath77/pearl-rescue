@@ -12,7 +12,7 @@ import { DangerTracker } from './danger.js';
 
 export const LOCK_DELAY_MS = 400;
 export const MAX_LOCK_RESETS = 15;
-export const SOFT_DROP_MS = 90; // soft drop speed while held: one row per 90 ms
+export const SOFT_DROP_MS = 70; // soft drop speed while held: one row per 70 ms
 export const CLEAR_ANIM_MS = 280;
 export const FALL_STEP_MS = 70;
 

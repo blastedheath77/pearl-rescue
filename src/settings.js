@@ -5,7 +5,7 @@ const KEY = 'pearl-rescue:settings';
 const prefersReducedMotion = () =>
   typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-export const DEFAULTS = { master: 0.9, music: 0.8, sfx: 0.9, muted: false, reducedMotion: null, speed: 'medium' };
+export const DEFAULTS = { master: 0.9, music: 0.8, sfx: 0.9, muted: false, reducedMotion: null, speed: 'slow' };
 
 export function loadSettings() {
   let saved = {};
