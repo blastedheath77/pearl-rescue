@@ -20,9 +20,12 @@ import { ROWS } from '../game/board.js';
 import { openOrFocus, GAME_TAB, LAB_TAB } from '../openTab.js';
 import { exportSoundSet, prepareImport, commitImport } from './exportImport.js';
 import { createFolderSync } from './folderSync.js';
+import { announceLab } from '../labPresence.js';
 
 // Name this tab so the game's Sound Lab buttons find it instead of opening another.
 window.name = LAB_TAB;
+// Tell the game to go quiet while this page is in use.
+announceLab();
 
 const $ = (id) => document.getElementById(id);
 const GROUPS = manifest.groups; // category order, from the manifest

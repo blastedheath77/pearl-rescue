@@ -9,6 +9,18 @@
 
 Still open (only if asked): Reset Everything safety improvements offered earlier.
 
+## Future ideas: testing on a phone (saved 1 Dec 2026, not started)
+
+Today a student tests on a phone by exporting the zip, copying it to the phone (OneDrive, email, Teams) and importing it in the phone's Sound Lab. Easier routes, in order of how much they remove:
+
+1. **Send to phone by QR code.** A "Test on phone" button uploads the sound set and shows a QR code; the phone scans it and opens the game with those sounds loaded. Removes all file handling, but needs an online storage service (GitHub Pages can't store uploads): pick a provider, set a retention time (e.g. delete after 24 h), and check with college IT / data protection, since students' work would be stored by a third party.
+2. **Direct PC-to-phone transfer (WebRTC).** Pair by QR code and send the files device to device, nothing stored. Still needs a public signalling service, and college Wi-Fi often blocks peer-to-peer links. Least reliable.
+3. **Smaller wins on the current route:**
+   - A **Share** button in the Sound Lab (Web Share API with the zip) to send it straight to Teams, Outlook or Phone Link from the Windows share menu.
+   - **Android share target:** when the game is installed as an app, it appears in the phone's Share menu, so Share → Pearl Rescue on the zip imports it. Not possible on iPhone.
+
+Ruled out: signing in to OneDrive from the phone (needs a Microsoft app registration that college IT would have to approve).
+
 ---
 
 Original plan:

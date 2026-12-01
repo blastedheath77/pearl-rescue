@@ -17,6 +17,7 @@ import { renderPlaceholders } from './audio/placeholders.js';
 import { playGameEvent, playEndSting, TALLY_STEPS, TALLY_STEP_MS, STAR_GAP_MS, STAR_CENTS } from './audio/gameAudio.js';
 import { applyStoredSoundSet, reloadFile, reloadSettings, reloadAdaptive } from './audio/soundSet.js';
 import { onChange as onSoundSetChange, getProject } from './audio/storage.js';
+import { followLab } from './labPresence.js';
 import manifest from './audio/manifest.json';
 import { loadUnlocked, saveUnlocked, loadStars, saveStars, loadEndlessUnlocked, saveEndlessUnlocked, loadEndlessBest, saveEndlessBest, loadRescued, saveRescued } from './progress.js';
 import { loadSettings, saveSettings, sliderToGain } from './settings.js';
@@ -182,10 +183,16 @@ let lastScore = -1;
 let lastHud = '';
 let started = false;
 
+// Silent while the student is in the Sound Lab; a level in progress pauses too.
+const lab = followLab((muted) => {
+  if (muted && game && !paused && current === 'game') togglePause({ quiet: true });
+  applySettings();
+});
+
 // ---- Settings ---------------------------------------------------------------
 
 function applySettings() {
-  const m = settings.muted ? 0 : sliderToGain(settings.master);
+  const m = settings.muted || lab.muted ? 0 : sliderToGain(settings.master);
   audio.setVolume('master', m);
   audio.setVolume('music', sliderToGain(settings.music));
   audio.setVolume('sfx', sliderToGain(settings.sfx));
